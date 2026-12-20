@@ -1,4 +1,4 @@
-// Draws the NTFSBridge app icon with CoreGraphics and writes App/Assets.xcassets/AppIcon.appiconset.
+// Draws the NoTFSBarrier app icon with CoreGraphics and writes App/Assets.xcassets/AppIcon.appiconset.
 // Run from the repo root:  swift scripts/make-icon.swift
 import AppKit
 

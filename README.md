@@ -1,6 +1,6 @@
-# NTFSBridge
+# NoTFSBarrier
 
-NTFSBridge lets a Mac with Apple silicon read and write NTFS drives. It does not use macFUSE, kernel extensions or a change to System Integrity Protection (SIP). It is a menu bar app built on libntfs-3g.
+NoTFSBarrier lets a Mac with Apple silicon read and write NTFS drives. It does not use macFUSE, kernel extensions or a change to System Integrity Protection (SIP). It is a menu bar app built on libntfs-3g.
 
 It is not a finished product. It is not a native macOS file system driver yet (see [Native driver](#native-driver-fskit)). There is no installer, and you build it yourself.
 
@@ -12,7 +12,7 @@ It is not a finished product. It is not a native macOS file system driver yet (s
 > - There is no signed or notarized build. You build it from source with Xcode.
 > - The author tested it on macOS 26 on Apple silicon. Nothing else has been tested.
 > - The engine (libntfs-3g) has no journal. If a write is interrupted (cable pulled, power loss, crash), the file being written can be lost. The drive can also be left needing Windows `chkdsk`.
-> - NTFSBridge never repairs a drive. It never forces a mount and never clears a "dirty" or "hibernated" state. If a drive is not in a safe state, it opens read-only, or it is refused. The app shows the reason.
+> - NoTFSBarrier never repairs a drive. It never forces a mount and never clears a "dirty" or "hibernated" state. If a drive is not in a safe state, it opens read-only, or it is refused. The app shows the reason.
 > - Always use **Eject** in the app before you unplug a drive.
 > - It sends no data anywhere. It makes no network connections except to `127.0.0.1` on your own Mac. It has no telemetry.
 
@@ -36,21 +36,21 @@ Everything below describes compatibility mode unless it says otherwise. For the 
 
 ## Quick start
 
-Run these in Terminal. Replace `https://github.com/KLeung1997/ntfsbridge.git` with the address of this repository.
+Run these in Terminal. Replace `https://github.com/KLeung1997/NoTFSBarrier.git` with the address of this repository.
 
 ```sh
-git clone https://github.com/KLeung1997/ntfsbridge.git ntfsbridge
+git clone https://github.com/KLeung1997/NoTFSBarrier.git ntfsbridge
 cd ntfsbridge
 scripts/build-engine.sh
 scripts/build-app-local.sh
-open build/NTFSBridge.app
+open build/NoTFSBarrier.app
 ```
 
 What the steps do:
 
 - `scripts/build-engine.sh` checks the pinned libntfs-3g source tarball against its SHA-256 checksum, applies the small reviewed patch, and builds a static library into `build/engine`. It can be run again safely. It prints `engine up to date` if there is nothing to do.
-- `scripts/build-app-local.sh` builds the app with Xcode, without code signing, and then signs it ad hoc. It prints the path of the app. The result is `build/NTFSBridge.app`. This script does not need an Apple account. It removes the FSKit extension from the app, because the extension cannot load without a paid-team entitlement.
-- Keep the folder where it is. The app remembers the folder it was built from and calls the helper scripts in it. If you move or delete the folder, the app shows "NTFSBridge can't find its helper files". Build again in the new place.
+- `scripts/build-app-local.sh` builds the app with Xcode, without code signing, and then signs it ad hoc. It prints the path of the app. The result is `build/NoTFSBarrier.app`. This script does not need an Apple account. It removes the FSKit extension from the app, because the extension cannot load without a paid-team entitlement.
+- Keep the folder where it is. The app remembers the folder it was built from and calls the helper scripts in it. If you move or delete the folder, the app shows "NoTFSBarrier can't find its helper files". Build again in the new place.
 
 ## First run
 
@@ -83,7 +83,7 @@ Only one drive can be open at a time.
 
 ### About "safe to unplug when idle"
 
-While a drive is open for writing, NTFSBridge sets the NTFS "dirty" flag on the drive. It is an in-use marker. If the drive is removed without a clean shutdown, the flag stays set. The next mount is then read-only, and Windows offers to scan the drive.
+While a drive is open for writing, NoTFSBarrier sets the NTFS "dirty" flag on the drive. It is an in-use marker. If the drive is removed without a clean shutdown, the flag stays set. The next mount is then read-only, and Windows offers to scan the drive.
 
 The flag is cleared on **Eject**. It is also cleared automatically after about 5 seconds with no activity. Before it clears the flag, the helper writes out all pending data and asks the drive to flush its cache. The panel then shows the idle text. The flag is set again before the next change.
 
@@ -98,22 +98,22 @@ If you unplug a drive while the app is open, the app notices that the device is 
 
 ### Full Disk Access
 
-If macOS answers "Operation not permitted", the app shows: "macOS privacy protection blocked access to the drive. Open System Settings > Privacy & Security > Full Disk Access, allow NTFSBridge, then quit and reopen it."
+If macOS answers "Operation not permitted", the app shows: "macOS privacy protection blocked access to the drive. Open System Settings > Privacy & Security > Full Disk Access, allow NoTFSBarrier, then quit and reopen it."
 
 1. Open System Settings > Privacy & Security > Full Disk Access.
-2. Click the **+** button and add `build/NTFSBridge.app` from your checkout. Switch it on.
-3. Quit NTFSBridge from its panel and open it again.
+2. Click the **+** button and add `build/NoTFSBarrier.app` from your checkout. Switch it on.
+3. Quit NoTFSBarrier from its panel and open it again.
 4. Try **Mount** again.
 
 If "Removable Volumes" is listed in Privacy & Security, allowing the app there may also help. This is untested.
 
 ## If the drive opens read-only
 
-NTFSBridge checks the drive before it allows writing. If any check fails, the drive opens read-only and the panel says "Read-only. Writing was refused: <reason>". The app never tries to repair the drive and has no option to force it.
+NoTFSBarrier checks the drive before it allows writing. If any check fails, the drive opens read-only and the panel says "Read-only. Writing was refused: <reason>". The app never tries to repair the drive and has no option to force it.
 
 | Reason shown | What it means | What to do |
 |---|---|---|
-| the volume's dirty flag is set (in use by another session, or unsafe removal; run chkdsk on Windows, or this is an image copied from a live session) | The drive was not shut down cleanly, by Windows or by NTFSBridge. Or it is still in use elsewhere. | Plug the drive into a Windows PC. Use Safely Remove first if it was in use. Run `chkdsk X: /f` (replace `X:` with the drive letter) or right-click the drive > Properties > Tools > Check. Then use it on the Mac again. |
+| the volume's dirty flag is set (in use by another session, or unsafe removal; run chkdsk on Windows, or this is an image copied from a live session) | The drive was not shut down cleanly, by Windows or by NoTFSBarrier. Or it is still in use elsewhere. | Plug the drive into a Windows PC. Use Safely Remove first if it was in use. Run `chkdsk X: /f` (replace `X:` with the drive letter) or right-click the drive > Properties > Tools > Check. Then use it on the Mac again. |
 | the NTFS journal is not clean (unsafe removal) | The drive was removed while Windows or another system was writing to it. | Same as above: run `chkdsk` on Windows. |
 | the volume is hibernated or has Windows Fast Startup metadata | Windows saved part of its state to the drive instead of closing it fully. Writing from the Mac could corrupt that state. | On the PC, do a full shutdown, not "Shut down" with Fast Startup. Hold Shift while clicking Shut down, or use Restart. To stop it happening again, turn off Fast Startup in Windows: Control Panel > Power Options > Choose what the power buttons do. Then Safely Remove the drive. (This is general Windows advice, not something this project controls.) |
 | the device is not writable | macOS gave a read-only handle, or the drive is write-protected (for example a lock switch). | Check the switch. Try again and allow the authorization dialog. |
@@ -121,7 +121,7 @@ NTFSBridge checks the drive before it allows writing. If any check fails, the dr
 
 If a drive cannot be read at all, the app says "The drive could not be opened." and shows details. A damaged or non-NTFS volume is refused. It is not mounted.
 
-After an unclean removal, the next NTFSBridge mount is read-only until Windows has checked the drive. This is intended.
+After an unclean removal, the next NoTFSBarrier mount is read-only until Windows has checked the drive. This is intended.
 
 ## Troubleshooting
 
@@ -130,13 +130,13 @@ These are the messages the app and its helper print.
 | Message | What it means and what to do |
 |---|---|
 | "Permission was not given, so the drive was not opened. Try again and choose Allow." | You cancelled or denied the macOS authorization dialog. Click **Mount** again and approve it. |
-| "macOS privacy protection blocked access to the drive. Open System Settings > Privacy & Security > Full Disk Access, allow NTFSBridge, then quit and reopen it." | See [Full Disk Access](#full-disk-access). The raw details in the app may say `NTFSBridge Test` instead. That is an older name for the same app. Add `NTFSBridge`. |
+| "macOS privacy protection blocked access to the drive. Open System Settings > Privacy & Security > Full Disk Access, allow NoTFSBarrier, then quit and reopen it." | See [Full Disk Access](#full-disk-access). The raw details in the app may say `NoTFSBarrier Test` instead. That is an older name for the same app. Add `NoTFSBarrier`. |
 | "Another drive is already open. Eject it first." | Only one drive can be open at a time. Eject the other one. |
 | "macOS could not release the drive, probably because files on it are open. Close them and try again." | The app could not unmount macOS's own read-only mount. Close Finder windows and apps using the drive. Nothing was changed. |
 | "The drive could not be opened." | Expand "Details". Common causes are in this table. |
 | "Could not look for drives." | The helper script failed. Open "Details" to see why. Make sure the checkout folder is still in place. |
 | "The drive could not be shown in Finder. ... The drive was closed again." / "The drive is still open: eject it." | The WebDAV mount failed. The app closed the session, or it stays open and you must click **Eject**. |
-| "NTFSBridge can't find its helper files, so it can't open drives. Rebuild the app with scripts/build-app-local.sh." | The app cannot find `Tools/webdav-test/nbctl.sh`. You moved or deleted the checkout. Run the build script again. |
+| "NoTFSBarrier can't find its helper files, so it can't open drives. Rebuild the app with scripts/build-app-local.sh." | The app cannot find `Tools/webdav-test/nbctl.sh`. You moved or deleted the checkout. Run the build script again. |
 | "Some files on ... are still open. Close any apps and Finder windows using it, then try again." | Eject was refused because something uses the drive. Close it and click **Retry**. |
 | "... is still shutting down. Wait a moment, then try again." | Writing out data for a large drive can take time. Wait, then click **Retry**. |
 | "... was not shut down cleanly. It will open read-only next time, and Windows may ask to scan it." | The engine reported an error at shutdown. Run `chkdsk` on Windows. |
@@ -196,11 +196,11 @@ See [FEASIBILITY.md](FEASIBILITY.md) for what is known, what is reported by othe
 
 1. Click **Eject** if a drive is open. Quit the app from its panel.
 2. Delete the checkout folder. This also deletes the app, which lives in `build/`, and all build products and logs.
-3. Open System Settings > Privacy & Security > Full Disk Access. Remove NTFSBridge if you added it.
-4. Optional: remove the remembered write permissions. The app stores one setting outside the folder, in your user preferences under the identifier `org.ntfsbridge.NTFSBridge` (this is the default; a different prefix in `Config/Local.xcconfig` changes it). It is a list of volume UUIDs. Remove it with:
+3. Open System Settings > Privacy & Security > Full Disk Access. Remove NoTFSBarrier if you added it.
+4. Optional: remove the remembered write permissions. The app stores one setting outside the folder, in your user preferences under the identifier `org.ntfsbridge.NoTFSBarrier` (this is the default; a different prefix in `Config/Local.xcconfig` changes it). It is a list of volume UUIDs. Remove it with:
 
 ```sh
-defaults delete org.ntfsbridge.NTFSBridge
+defaults delete org.ntfsbridge.NoTFSBarrier
 ```
 
 The app does not install anything else, and does not install a login item, a daemon or a kernel extension. Running the app with `--selftest` may leave small `ntfsbridge.selftest.*.plist` files in `~/Library/Preferences`. You can delete them. macOS may also keep ordinary per-app data (such as window state) for the app. Nothing else is created by the project.
@@ -214,8 +214,8 @@ The app does not install anything else, and does not install a login item, a dae
 
 ## Licence
 
-NTFSBridge is distributed under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later). The full text of version 2 is in [LICENSE](LICENSE). The reason is that libntfs-3g is GPL-2.0-or-later and is statically linked into the program. Files in this repository are GPL-2.0-or-later unless stated otherwise. Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+NoTFSBarrier is distributed under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later). The full text of version 2 is in [LICENSE](LICENSE). The reason is that libntfs-3g is GPL-2.0-or-later and is statically linked into the program. Files in this repository are GPL-2.0-or-later unless stated otherwise. Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Acknowledgements
 
-NTFSBridge is built on [ntfs-3g](https://github.com/tuxera/ntfs-3g) and its libntfs-3g library. Many thanks to Tuxera and the ntfs-3g authors and contributors, who have maintained it for many years. Their names are in the `AUTHORS` and `CREDITS` files of the ntfs-3g source release. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+NoTFSBarrier is built on [ntfs-3g](https://github.com/tuxera/ntfs-3g) and its libntfs-3g library. Many thanks to Tuxera and the ntfs-3g authors and contributors, who have maintained it for many years. Their names are in the `AUTHORS` and `CREDITS` files of the ntfs-3g source release. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

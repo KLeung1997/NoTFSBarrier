@@ -1,4 +1,4 @@
-# NTFSBridge feasibility report (Phase 0)
+# NoTFSBarrier feasibility report (Phase 0)
 
 Date: 2026-12-18. Development machine: macOS 26.7.3, Apple Silicon, Xcode 26.0 (SDK 26.0).
 
@@ -36,7 +36,7 @@ Evidence labels: **[V]** verified by running code on this machine, **[H]** read 
 - Ad-hoc signed builds show the app but macOS will not load the driver. [D]
 - This machine has two **Apple Development** identities and **no Developer ID Application or Developer ID Installer identity**. [V] So:
   - a development-signed build can be made and run here, provided the account is a paid membership (not yet confirmed);
-  - a notarized `NTFSBridge.pkg` needs both Developer ID certificates. That step is documented, not bypassed.
+  - a notarized `NoTFSBarrier.pkg` needs both Developer ID certificates. That step is documented, not bypassed.
 - No end-to-end public report of a Developer ID + notarized FSKit app was found, although Apple's table says it is supported. [U]
 
 ## 3. Activation
@@ -54,7 +54,7 @@ Evidence labels: **[V]** verified by running code on this machine, **[H]** read 
 - **macOS 15.x:** kernel filesystems are probed before FSKit modules, so Apple's read-only driver always wins. Manual `mount -F` on physical disks failed with permission errors for other developers. Apple called a special case for NTFS "worth considering"; no fix was confirmed. [A][D]
 - **macOS 26+:** two shipping projects (xntfs, ntfstool) report that once the module is enabled, NTFS drives automount read/write through it with no mount command. [D] Not yet verified on this machine.
 - A volume already mounted by Apple's driver stays read-only until it is remounted or re-plugged. [D]
-- **Local complication:** NTFSTool Pro is installed here and its FSKit module claims the same media at probe order 100/200. Two third-party NTFS modules will compete; its extension should be switched off while testing NTFSBridge. [V]
+- **Local complication:** NTFSTool Pro is installed here and its FSKit module claims the same media at probe order 100/200. Two third-party NTFS modules will compete; its extension should be switched off while testing NoTFSBarrier. [V]
 
 ## 5. NTFS engine
 
@@ -67,7 +67,7 @@ Evidence labels: **[V]** verified by running code on this machine, **[H]** read 
 - No journal replay exists in the library. Unsafe volumes can only be mounted read-only or refused, which is what the requirements ask for.
 - **No locking anywhere.** The adapter serialises all calls per volume. This caps throughput. [H]
 - Rename is not a library function; the FUSE driver composes it from link + delete. The adapter ports that sequence. [H]
-- Security: 2026 saw several memory-corruption fixes for crafted volumes, and 2026.12.17 (one day old) fixes a compressed-write corruption regression. The sandbox limits the blast radius; upstream must be tracked. NTFSBridge refuses writes to compressed files for now. [D]
+- Security: 2026 saw several memory-corruption fixes for crafted volumes, and 2026.12.17 (one day old) fixes a compressed-write corruption regression. The sandbox limits the blast radius; upstream must be tracked. NoTFSBarrier refuses writes to compressed files for now. [D]
 
 Alternatives considered and rejected:
 
@@ -81,7 +81,7 @@ Alternatives considered and rejected:
 ## 6. Licensing
 
 - libntfs-3g is **GPL-2.0-or-later**. [H]
-- Linking it makes the extension a GPL work. NTFSBridge is therefore released under GPL-2.0-or-later as a whole, with complete source and build scripts for the exact binary. Free of charge does not remove this.
+- Linking it makes the extension a GPL work. NoTFSBarrier is therefore released under GPL-2.0-or-later as a whole, with complete source and build scripts for the exact binary. Free of charge does not remove this.
 - Developer ID distribution avoids the App Store terms question.
 - A closed-source release would need a commercial licence from Tuxera.
 

@@ -7,7 +7,7 @@ Thanks for helping. This project handles people's data, so the rules below are s
 ```sh
 scripts/build-engine.sh
 scripts/build-app-local.sh
-open build/NTFSBridge.app
+open build/NoTFSBarrier.app
 ```
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) first if you change the engine, the helper or the app.
@@ -18,7 +18,7 @@ Run the tests that your change touches, and say which ones you ran. See [TESTING
 
 - Engine, vendor or patch changes: `scripts/test-engine.sh` and `scripts/fuzz-engine.sh`.
 - Helper or server changes: also `/usr/bin/python3 Tools/webdav-test/selftest.py`.
-- App changes: also `build/NTFSBridge.app/Contents/MacOS/NTFSBridge --selftest`.
+- App changes: also `build/NoTFSBarrier.app/Contents/MacOS/NoTFSBarrier --selftest`.
 - Bug fixes in parsing or safety code need a test that fails without the fix.
 - Shell scripts: `bash -n scripts/*.sh Tools/webdav-test/nbctl.sh`.
 

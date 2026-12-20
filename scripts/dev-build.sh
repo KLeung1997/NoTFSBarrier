@@ -1,5 +1,5 @@
 #!/bin/bash
-# Debug build of NTFSBridge into build/DerivedData.
+# Debug build of NoTFSBarrier into build/DerivedData.
 #   --no-sign     build with CODE_SIGNING_ALLOWED=NO (compile check only)
 #   --provision   pass -allowProvisioningUpdates (registers App IDs in YOUR
 #                 Apple Developer account; only use when you mean to)
@@ -22,9 +22,9 @@ fi
 
 scripts/build-engine.sh
 
-args=(-project NTFSBridge.xcodeproj -scheme NTFSBridge -configuration Debug -derivedDataPath build/DerivedData)
+args=(-project NoTFSBarrier.xcodeproj -scheme NoTFSBarrier -configuration Debug -derivedDataPath build/DerivedData)
 [ $nosign = 1 ] && args+=(CODE_SIGNING_ALLOWED=NO)
 [ $prov = 1 ] && args+=(-allowProvisioningUpdates)
 xcodebuild "${args[@]}" build
 
-echo "built: $ROOT/build/DerivedData/Build/Products/Debug/NTFSBridge.app"
+echo "built: $ROOT/build/DerivedData/Build/Products/Debug/NoTFSBarrier.app"

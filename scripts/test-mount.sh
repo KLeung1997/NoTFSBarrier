@@ -1,6 +1,6 @@
 #!/bin/bash
 # DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT (no FSKit involved).
-# Serves an NTFS image through the NTFSBridge engine over loopback WebDAV and mounts it
+# Serves an NTFS image through the NoTFSBarrier engine over loopback WebDAV and mounts it
 # in Finder via mount_webdav. Usage: scripts/test-mount.sh [image] [--ro] [--port N]
 # With no image, a disposable 512 MiB image is created at build/webdav/test.img.
 set -euo pipefail

@@ -1,6 +1,6 @@
-# NTFSBridge WebDAV helper (compatibility mode)
+# NoTFSBarrier WebDAV helper (compatibility mode)
 
-This folder holds the backend of the NTFSBridge menu bar app (see the top-level `README.md`). The menu bar app is the normal way to use it. The rest of this page is for developers who want to run the pieces by hand. The older name "test harness" survives in some file headers.
+This folder holds the backend of the NoTFSBarrier menu bar app (see the top-level `README.md`). The menu bar app is the normal way to use it. The rest of this page is for developers who want to run the pieces by hand. The older name "test harness" survives in some file headers.
 
 **What it is:** a tiny loopback WebDAV server (`ntfs_webdav.py`, Python 3 stdlib + ctypes) that serves an
 NTFS image through the real C engine (`Engine/ntfsbridge.c` + libntfs-3g), so you can poke the engine from
@@ -34,19 +34,19 @@ Only use a drive that holds nothing you care about; this is experimental write c
    `/usr/bin/python3 Tools/webdav-test/ntfs_webdav.py --allow-device --rw /dev/rdiskNsM`
    The server runs `/usr/libexec/authopen` to get the device descriptor, so macOS shows its authorization dialog
    (you have 300 s to answer). Without `--rw` the device is opened read-only; without `--allow-device` non-regular files
-   are refused. If you get `Operation not permitted`, allow your terminal app (or NTFSBridge Test) under System Settings >
+   are refused. If you get `Operation not permitted`, allow your terminal app (or NoTFSBarrier Test) under System Settings >
    Privacy & Security > Full Disk Access (or Removable Volumes), then restart it.
 3. Mount as above (`mount_webdav -S http://127.0.0.1:8765/ <folder>`), then Ctrl-C the server to unmount cleanly.
 Never run it on a disk you cannot afford to lose; never unplug while mounted (the volume will be left dirty).
 
 ## Older click-to-use applet (superseded)
-The menu bar app (`scripts/build-app-local.sh`, see the top-level `README.md`) replaces this AppleScript applet. The applet still works and drives the same `nbctl.sh`. Its messages and the Full Disk Access name refer to "NTFSBridge Test".
+The menu bar app (`scripts/build-app-local.sh`, see the top-level `README.md`) replaces this AppleScript applet. The applet still works and drives the same `nbctl.sh`. Its messages and the Full Disk Access name refer to "NoTFSBarrier Test".
 
-    scripts/build-test-app.sh      # optional; prints build/NTFSBridge Test.app
-Then double-click **NTFSBridge Test.app**: pick the safe test image or an attached NTFS drive, choose Read-only (default)
+    scripts/build-test-app.sh      # optional; prints build/NoTFSBarrier Test.app
+Then double-click **NoTFSBarrier Test.app**: pick the safe test image or an attached NTFS drive, choose Read-only (default)
 or Read & Write, and use Eject when done. Nothing runs as root and there is no password prompt: for a drive, macOS shows its own
-authorization dialog ("NTFSBridge Test wants to open the drive", answer within 5 minutes) and the server receives the device
-from Apple's `authopen`. If macOS reports `Operation not permitted`, allow "NTFSBridge Test" under System Settings > Privacy &
+authorization dialog ("NoTFSBarrier Test wants to open the drive", answer within 5 minutes) and the server receives the device
+from Apple's `authopen`. If macOS reports `Operation not permitted`, allow "NoTFSBarrier Test" under System Settings > Privacy &
 Security > Full Disk Access (or Removable Volumes if listed), then quit and reopen the app. Read & Write on a real drive shows
 two warnings first and temporarily unmounts macOS's own read-only mount (restored on Eject). Quitting the app asks to eject first.
 All logic lives in `Tools/webdav-test/nbctl.sh` (`list | start <id> ro|rw | mount | stop | status`, state in

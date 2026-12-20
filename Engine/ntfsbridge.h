@@ -1,7 +1,7 @@
 /*
  * ntfsbridge.h — C contract between the FSKit extension (Swift) and libntfs-3g.
  *
- * This file is part of NTFSBridge and is licensed GPL-2.0-or-later, because it
+ * This file is part of NoTFSBarrier and is licensed GPL-2.0-or-later, because it
  * is linked with libntfs-3g (GPL-2.0-or-later).
  *
  * Rules of the contract:

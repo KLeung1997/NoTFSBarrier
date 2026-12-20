@@ -1,6 +1,6 @@
 -- DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT. Thin GUI over Tools/webdav-test/nbctl.sh.
 -- @@NBCTL@@ is replaced with the absolute path of nbctl.sh by scripts/build-test-app.sh.
-property appTitle : "NTFSBridge Test (developer harness)"
+property appTitle : "NoTFSBarrier Test (developer harness)"
 property nbctl : "@@NBCTL@@"
 property leaveRunning : false
 

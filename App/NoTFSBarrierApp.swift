@@ -8,11 +8,11 @@ enum Entry {
             Task { @MainActor in exit(await SelfTest.run() ? 0 : 1) }
             dispatchMain()
         }
-        NTFSBridgeApp.main()
+        NoTFSBarrierApp.main()
     }
 }
 
-struct NTFSBridgeApp: App {
+struct NoTFSBarrierApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel.shared
 
@@ -25,7 +25,7 @@ struct NTFSBridgeApp: App {
         .menuBarExtraStyle(.window)
 
         // The FSKit-extension guidance (needs the paid Apple Developer Program); opened from the panel's "..." menu.
-        Window("NTFSBridge", id: "main") { StatusView(status: ExtensionStatus()) }
+        Window("NoTFSBarrier", id: "main") { StatusView(status: ExtensionStatus()) }
             .windowResizability(.contentSize)
             .defaultLaunchBehavior(.suppressed)
     }
@@ -43,13 +43,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             var ok = false
             if a.phase == .opening {
-                ok = Self.confirmQuitAnyway("“\(a.name)” is still opening.", "If you quit now, the drive stays open in the background. Start NTFSBridge again and choose Eject to close it.")
+                ok = Self.confirmQuitAnyway("“\(a.name)” is still opening.", "If you quit now, the drive stays open in the background. Start NoTFSBarrier again and choose Eject to close it.")
             } else {
                 let r = await m.eject()
                 switch r {
                 case .stopped, .none: ok = true
-                case .busy: ok = Self.confirmQuitAnyway("Files on “\(a.name)” are still open.", "Close them and quit again. If you quit anyway, the drive stays open until you start NTFSBridge again and eject it.")
-                default: ok = Self.confirmQuitAnyway("“\(a.name)” could not be ejected.", "If you quit anyway, the drive stays open until you start NTFSBridge again and eject it.")
+                case .busy: ok = Self.confirmQuitAnyway("Files on “\(a.name)” are still open.", "Close them and quit again. If you quit anyway, the drive stays open until you start NoTFSBarrier again and eject it.")
+                default: ok = Self.confirmQuitAnyway("“\(a.name)” could not be ejected.", "If you quit anyway, the drive stays open until you start NoTFSBarrier again and eject it.")
                 }
             }
             NSApp.reply(toApplicationShouldTerminate: ok)

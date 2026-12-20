@@ -19,7 +19,7 @@ The same as for building the app (see [README.md](README.md)): Xcode (clang), `/
 | Engine tests | `scripts/test-engine.sh` | The engine bridge and libntfs-3g, through the C API, on images. |
 | Fuzzing | `scripts/fuzz-engine.sh [iterations] [base-seed]` | Mutated images through probe, mount, read and write. |
 | WebDAV server self-test | `/usr/bin/python3 Tools/webdav-test/selftest.py` | Protocol, security limits, idle/safe status, shutdown. |
-| App self-test | `build/NTFSBridge.app/Contents/MacOS/NTFSBridge --selftest` | The app's parsing and state handling against a real helper session on the test image. |
+| App self-test | `build/NoTFSBarrier.app/Contents/MacOS/NoTFSBarrier --selftest` | The app's parsing and state handling against a real helper session on the test image. |
 | Engine benchmark | `scripts/bench-engine.sh [variant] [workload]` | Device round trips with a modelled disk. |
 | WebDAV benchmark | `scripts/bench-webdav.sh` | cp, ls, find and rm through a real macOS WebDAV mount of an image. |
 | Mount demo | `scripts/test-mount.sh [image]` | Mounts an image in Finder through the server. A manual aid, not a pass/fail test. |
@@ -72,7 +72,7 @@ Optional environment: `NB_SELFTEST_OUT=/abs/dir` (scratch folder) and `NB_SELFTE
 ### App self-test
 
 ```sh
-build/NTFSBridge.app/Contents/MacOS/NTFSBridge --selftest
+build/NoTFSBarrier.app/Contents/MacOS/NoTFSBarrier --selftest
 ```
 
 It runs headless. It checks the parsers and the consent store. It then runs read/write, read-only, busy-eject, adopt-session and stale-session flows against the helper, using only the safe test image in `build/selftest-work`. It mounts that image through macOS's WebDAV client, so a mount may appear briefly. The output ends with `ALL CHECKS PASSED` or a count of failures. Build the app first with `scripts/build-app-local.sh`. Do not run it while a real drive is open, because only one session is allowed at a time. It was not run for this document, so its runtime is not stated. It may leave small `ntfsbridge.selftest.*.plist` files in `~/Library/Preferences`. You can delete them.
@@ -104,7 +104,7 @@ Ctrl-C unmounts and shuts the server down, then runs `ntfsfix -n` on the image. 
 Use a spare drive first. Back up anything on it. Do this on the build you plan to rely on. The automated tests do not cover real hardware.
 
 1. Prepare an NTFS drive on Windows. Do a full shutdown of the PC (Fast Startup off). Safely Remove the drive.
-2. Plug it into the Mac. Open `build/NTFSBridge.app`. Check that the drive is listed with the right name and size.
+2. Plug it into the Mac. Open `build/NoTFSBarrier.app`. Check that the drive is listed with the right name and size.
 3. **Mount Read-only.** Check that the drive opens in Finder, and that a write is refused. Eject.
 4. **Mount** (read/write). Read the warning. Allow it. Answer the macOS authorization dialog. Check that the status line becomes read/write.
 5. Copy a file of about 1 GiB to the drive, and a folder with many small files. After each copy, check the checksum of the files on the Mac side (`shasum -a 256`).

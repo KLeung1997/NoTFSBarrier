@@ -2,7 +2,7 @@
 """
 DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT.
 
-Loopback WebDAV server that serves an NTFS image through the NTFSBridge C engine
+Loopback WebDAV server that serves an NTFS image through the NoTFSBarrier C engine
 (Engine/ntfsbridge.c + libntfs-3g), so the engine can be exercised from Finder /
 mount_webdav on a machine without the FSKit entitlement. It tests the ENGINE only.
 It is not FSKit, not the shipping code path, and its performance is meaningless.

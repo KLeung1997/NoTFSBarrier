@@ -2,7 +2,7 @@ import Foundation
 import FSKit
 import os
 
-let nbLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "NTFSBridgeFS", category: "fs")
+let nbLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "NoTFSBarrierFS", category: "fs")
 
 /// Every nb_probe / nb_mount / nb_unmount runs here (the header requires them to be globally serialized).
 let nbGlobalQueue = DispatchQueue(label: "ntfsbridge.engine.global")

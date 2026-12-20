@@ -1,6 +1,6 @@
 # Third-party notices
 
-NTFSBridge contains one third-party component: ntfs-3g (libntfs-3g). No other third-party source code is included in this repository. The app uses Apple's system frameworks and SF Symbols only by name (no symbol artwork is copied into the repository). The app icon is drawn by `scripts/make-icon.swift` in this repository.
+NoTFSBarrier contains one third-party component: ntfs-3g (libntfs-3g). No other third-party source code is included in this repository. The app uses Apple's system frameworks and SF Symbols only by name (no symbol artwork is copied into the repository). The app icon is drawn by `scripts/make-icon.swift` in this repository.
 
 ## ntfs-3g / ntfsprogs
 
@@ -23,9 +23,9 @@ NTFSBridge contains one third-party component: ntfs-3g (libntfs-3g). No other th
 The tarball's `README` says:
 
 - All the NTFS-related components (the file system drivers, the ntfsprogs utilities and the shared library libntfs-3g) are distributed under the GNU General Public License, either version 2 or (at your option) any later version. The text is in the tarball's `COPYING`, which is the GNU GPL version 2, June 1991. It is the same text as [LICENSE](LICENSE) in this repository.
-- The `fuse-lite` library is distributed under the GNU LGPL version 2 (`COPYING.LIB`, the GNU Library General Public License version 2). It is not part of NTFSBridge's build.
+- The `fuse-lite` library is distributed under the GNU LGPL version 2 (`COPYING.LIB`, the GNU Library General Public License version 2). It is not part of NoTFSBarrier's build.
 
-So libntfs-3g, which is statically linked into NTFSBridge, is GPL-2.0-or-later. It is not LGPL. This is why NTFSBridge as a whole is distributed under GPL-2.0-or-later. Anyone who receives a binary of NTFSBridge must be able to get the complete source and build scripts, which this repository provides.
+So libntfs-3g, which is statically linked into NoTFSBarrier, is GPL-2.0-or-later. It is not LGPL. This is why NoTFSBarrier as a whole is distributed under GPL-2.0-or-later. Anyone who receives a binary of NoTFSBarrier must be able to get the complete source and build scripts, which this repository provides.
 
 ### Copyright holders
 

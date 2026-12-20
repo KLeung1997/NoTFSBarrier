@@ -2,7 +2,7 @@ import Foundation
 import FSKit
 import os
 
-final class NTFSBridgeFileSystem: FSUnaryFileSystem, FSUnaryFileSystemOperations, FSManageableResourceMaintenanceOperations {
+final class NoTFSBarrierFileSystem: FSUnaryFileSystem, FSUnaryFileSystemOperations, FSManageableResourceMaintenanceOperations {
 
     private let lock = NSLock()
     private var volume: NTFSVolume?                     // guarded by lock
@@ -124,7 +124,7 @@ final class NTFSBridgeFileSystem: FSUnaryFileSystem, FSUnaryFileSystemOperations
         if busy { throw posixError(EBUSY) }
         let progress = Progress(totalUnitCount: 1)
         nbGlobalQueue.async {
-            task.logMessage("NTFSBridge: read-only verification; no repair is ever performed.")
+            task.logMessage("NoTFSBarrier: read-only verification; no repair is ever performed.")
             var result: Error?
             do {
                 let adapter = try BlockDeviceAdapter(resource: bd, writable: false)

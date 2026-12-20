@@ -1,6 +1,6 @@
 # Architecture
 
-This document is for contributors. It describes how NTFSBridge is built and why. For use, see [README.md](README.md).
+This document is for contributors. It describes how NoTFSBarrier is built and why. For use, see [README.md](README.md).
 
 ## Components
 
@@ -26,7 +26,7 @@ flowchart TD
         C -- ctypes --> D[libntfsbridge.dylib<br/>engine bridge + libntfs-3g]
         D -- pread / pwrite / sync callbacks --> C
         C --> E[device file descriptor<br/>from /usr/libexec/authopen]
-        F[NTFSBridge.app<br/>menu bar] -- runs --> G[nbctl.sh]
+        F[NoTFSBarrier.app<br/>menu bar] -- runs --> G[nbctl.sh]
         G -- starts, mounts, stops --> C
         G -- mount_webdav --> B
     end
@@ -42,7 +42,7 @@ In both modes the same engine bridge (`Engine/ntfsbridge.c`) sits between libntf
 
 ### Compatibility mode, step by step
 
-1. `NTFSBridge.app` asks `nbctl.sh list` for drives. The helper uses `diskutil ... -plist` and lists NTFS partitions only (not whole disks, not the boot volume), plus a disposable test image.
+1. `NoTFSBarrier.app` asks `nbctl.sh list` for drives. The helper uses `diskutil ... -plist` and lists NTFS partitions only (not whole disks, not the boot volume), plus a disposable test image.
 2. For a mount, the app runs `nbctl.sh start <id> ro|rw`. For read/write on a drive that macOS has mounted, the helper first runs `diskutil unmount` on that mount (no force). If that fails, nothing has changed.
 3. `nbctl.sh` creates a random token in a mode 0600 file, picks a free loopback port and starts `ntfs_webdav.py` detached. The server asks `/usr/libexec/authopen` for the raw device descriptor (see [below](#how-the-device-is-opened-without-root)), mounts the volume through the engine, and prints a `READY` line. If the engine had to open read-only, it also prints `READ-ONLY: <reason>`.
 4. `nbctl.sh mount` runs `mount_webdav -S http://127.0.0.1:PORT/TOKEN/ <mountpoint>`. The mount point is under `build/webdav/mnt/`. Finder opens it.

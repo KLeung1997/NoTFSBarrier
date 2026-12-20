@@ -1,6 +1,6 @@
 #!/bin/bash
 # DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT.
-# Non-interactive session helper behind the "NTFSBridge Test" click-to-use app (see README.md).
+# Non-interactive session helper behind the "NoTFSBarrier Test" click-to-use app (see README.md).
 #   nbctl.sh list                         id<TAB>kind<TAB>name<TAB>size<TAB>node  (image + attached NTFS partitions)
 #   nbctl.sh start <id> ro|rw             always as the normal user (every subcommand refuses root). device: the server
 #                                         gets the fd from /usr/libexec/authopen, so macOS shows its own authorization dialog
@@ -75,7 +75,7 @@ def ntfs_info(ident):
             "mount": i.get("MountPoint") or ""}
 if sys.argv[1] == "list":
     img = sys.argv[2]
-    print("image\timage\tNTFSBridge safe test image\t%s\t-" % human(os.path.getsize(img)))
+    print("image\timage\tNoTFSBarrier safe test image\t%s\t-" % human(os.path.getsize(img)))
     for d in du("list", "-plist").get("AllDisksAndPartitions", []):
         for p in d.get("Partitions", []):          # partitions only: whole disks and APFS volumes never appear
             if p.get("Content") not in ("Microsoft Basic Data", "Windows_NTFS"):
@@ -125,7 +125,7 @@ start_hint() {
   if grep -q 'authorization cancelled or denied' "$LOG" 2>/dev/null; then
     printf '\n\nAuthorization was cancelled or denied, so the drive was not opened.'
   elif grep -q 'Operation not permitted' "$LOG" 2>/dev/null; then
-    printf '\n\nmacOS privacy protection blocked access to the drive, even through authopen. Open System Settings > Privacy & Security > Full Disk Access (or Removable Volumes, if listed), allow "NTFSBridge Test", then quit and reopen this app.'
+    printf '\n\nmacOS privacy protection blocked access to the drive, even through authopen. Open System Settings > Privacy & Security > Full Disk Access (or Removable Volumes, if listed), allow "NoTFSBarrier Test", then quit and reopen this app.'
   fi
 }
 

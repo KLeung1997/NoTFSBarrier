@@ -1,6 +1,6 @@
 import Foundation
 
-/// Headless checks: `NTFSBridge --selftest`. Uses only the safe test image in a scratch workdir under build/.
+/// Headless checks: `NoTFSBarrier --selftest`. Uses only the safe test image in a scratch workdir under build/.
 @MainActor
 enum SelfTest {
     static var failures = 0
@@ -35,7 +35,7 @@ enum SelfTest {
         check("start: granted rw, empty reason", Parse.start("mode=rw\nrequested=rw\nreason=\nlabel=NTFSBRIDGE\n") == StartInfo(mode: "rw", requested: "rw", reason: "", label: "NTFSBRIDGE"))
         check("start: refused rw has reason", Parse.start("mode=ro\nrequested=rw\nreason=volume is dirty\nlabel=X\n")?.reason == "volume is dirty")
         check("start: garbage -> nil", Parse.start("hello") == nil)
-        let l = Parse.drives("image\timage\tNTFSBridge safe test image\t512.0 MB\t-\ndisk7s2\tdevice\tMy Passport\t2.0 TB\t/dev/disk7s2\nbad line\ndisk8s1\tdevice\t\t1.0 GB\t/dev/disk8s1\n")
+        let l = Parse.drives("image\timage\tNoTFSBarrier safe test image\t512.0 MB\t-\ndisk7s2\tdevice\tMy Passport\t2.0 TB\t/dev/disk7s2\nbad line\ndisk8s1\tdevice\t\t1.0 GB\t/dev/disk8s1\n")
         check("list: 3 valid rows, bad line skipped", l.count == 3 && l[1].name == "My Passport" && l[0].isImage)
         check("list: empty name becomes Untitled", l[2].name == "Untitled")
         check("list: empty output", Parse.drives("").isEmpty)

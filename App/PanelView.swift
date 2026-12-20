@@ -13,7 +13,7 @@ struct PanelView: View {
             if let p = model.pendingConsent {
                 ConsentView(pending: p, model: model)
             } else if model.backend == nil {
-                Text("NTFSBridge can't find its helper files, so it can't open drives. Rebuild the app with scripts/build-app-local.sh.")
+                Text("NoTFSBarrier can't find its helper files, so it can't open drives. Rebuild the app with scripts/build-app-local.sh.")
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 content
@@ -36,14 +36,14 @@ struct PanelView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("NTFSBridge").font(.headline)
+                Text("NoTFSBarrier").font(.headline)
                 Text("Compatibility mode").font(.caption).foregroundStyle(.secondary)
             }
             Button { showInfo.toggle() } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("About compatibility mode")
                 .popover(isPresented: $showInfo) {
-                    Text("This mode uses NTFSBridge's built-in NTFS engine through a local connection on this Mac. It is slower than a native driver.")
+                    Text("This mode uses NoTFSBarrier's built-in NTFS engine through a local connection on this Mac. It is slower than a native driver.")
                         .padding().frame(width: 260).fixedSize(horizontal: false, vertical: true)
                 }
             Spacer()
@@ -85,7 +85,7 @@ struct PanelView: View {
                 .accessibilityLabel("More options")
             Spacer()
             Button("Quit") { NSApp.terminate(nil) }
-                .accessibilityLabel("Quit NTFSBridge")
+                .accessibilityLabel("Quit NoTFSBarrier")
         }
     }
 }

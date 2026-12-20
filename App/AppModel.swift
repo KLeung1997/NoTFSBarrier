@@ -61,12 +61,12 @@ final class AppModel: ObservableObject {
         }
     }
     var iconLabel: String {
-        guard let a = active else { return "NTFSBridge, no drive open" }
+        guard let a = active else { return "NoTFSBarrier, no drive open" }
         switch a.phase {
-        case .opening: return "NTFSBridge, opening \(a.name)"
-        case .ejecting: return "NTFSBridge, ejecting \(a.name)"
-        case .stale: return "NTFSBridge, a drive needs to be ejected"
-        case .mounted: return "NTFSBridge, \(a.name) open, \(a.granted == "rw" ? (a.safe == "safe" ? "idle, safe to unplug" : "in use, do not unplug") : "read-only")"
+        case .opening: return "NoTFSBarrier, opening \(a.name)"
+        case .ejecting: return "NoTFSBarrier, ejecting \(a.name)"
+        case .stale: return "NoTFSBarrier, a drive needs to be ejected"
+        case .mounted: return "NoTFSBarrier, \(a.name) open, \(a.granted == "rw" ? (a.safe == "safe" ? "idle, safe to unplug" : "in use, do not unplug") : "read-only")"
         }
     }
 

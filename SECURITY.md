@@ -1,6 +1,6 @@
 # Security
 
-NTFSBridge is experimental software. It reads and writes disk structures that other people control. Read this page before you use it on a drive you do not trust.
+NoTFSBarrier is experimental software. It reads and writes disk structures that other people control. Read this page before you use it on a drive you do not trust.
 
 ## Reporting a vulnerability
 
@@ -24,7 +24,7 @@ What the project defends against:
 What is out of scope:
 
 - An attacker with root, or with physical access to an unlocked Mac.
-- Malware that already runs as you and wants your files. It does not need NTFSBridge.
+- Malware that already runs as you and wants your files. It does not need NoTFSBarrier.
 - Flaws in macOS, Apple's WebDAV client or `authopen`.
 - Data loss from unplugging a drive. This is a safety problem, not a security one. See [README.md](README.md).
 
@@ -49,7 +49,7 @@ Please read these.
 - **libntfs-3g is a large C parser of untrusted input.** It runs inside your user session, in the same process as the Python server's engine library. In compatibility mode it is not sandboxed. A memory-safety bug triggered by a crafted drive could run code as you. Several such bugs have been fixed upstream in recent years, and more may exist. Do not mount drives from sources you do not trust, and prefer a read-only mount for them.
 - **The FSKit extension is sandboxed, but has never run.** Its security properties are untested.
 - **Cloned drives share a volume UUID.** The write permission is remembered by UUID. A bit-for-bit copy of a drive that you have allowed writing on is treated as allowed.
-- **Other user accounts on the same Mac.** Other users can connect to the loopback port, but need the token. The token file is private to your account. The token is also in the mount table. Whether another user account can read the mount table on macOS has not been checked here. Assume it can. On a Mac shared with people you do not trust, do not use NTFSBridge.
+- **Other user accounts on the same Mac.** Other users can connect to the loopback port, but need the token. The token file is private to your account. The token is also in the mount table. Whether another user account can read the mount table on macOS has not been checked here. Assume it can. On a Mac shared with people you do not trust, do not use NoTFSBarrier.
 - **`scripts/test-mount.sh` runs without a token.** It is a developer script for disposable images. Do not use it with a drive.
 - **Crash or unplug can corrupt data.** See the safety notes in [README.md](README.md). This is not a security boundary, but treat the contents of a drive as at risk.
 - **The checksum on the ntfs-3g tarball** matches the value upstream publishes. No signature is available, so the checksum protects against accidental changes and a changed file in this repository, not against a compromised upstream.

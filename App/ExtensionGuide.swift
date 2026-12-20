@@ -33,7 +33,7 @@ struct StatusView: View {
     @ObservedObject var status: ExtensionStatus
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("NTFSBridge").font(.title2).bold()
+            Text("NoTFSBarrier").font(.title2).bold()
             Text("NTFS volumes are mounted by a file system extension. Enable it in System Settings > General > Login Items & Extensions > File System Extensions.")
                 .fixedSize(horizontal: false, vertical: true)
             Button("Open System Settings") { openExtensionSettings() }

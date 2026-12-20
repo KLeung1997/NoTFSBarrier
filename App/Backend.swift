@@ -98,7 +98,7 @@ enum Parse {
             return BackendError(summary: "Permission was not given, so the drive was not opened. Try again and choose Allow.", details: raw)
         }
         if raw.contains("privacy protection blocked") {
-            return BackendError(summary: "macOS privacy protection blocked access to the drive. Open System Settings > Privacy & Security > Full Disk Access, allow NTFSBridge, then quit and reopen it.", details: raw)
+            return BackendError(summary: "macOS privacy protection blocked access to the drive. Open System Settings > Privacy & Security > Full Disk Access, allow NoTFSBarrier, then quit and reopen it.", details: raw)
         }
         if raw.contains("Only one session at a time") {
             return BackendError(summary: "Another drive is already open. Eject it first.", details: raw)
