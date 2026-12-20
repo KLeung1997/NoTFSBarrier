@@ -1,0 +1,14 @@
+// Shared build settings. Per-developer overrides (team, bundle prefix) go in
+// Config/Local.xcconfig (git-ignored); see Local.xcconfig.example.
+MACOSX_DEPLOYMENT_TARGET = 15.4
+ARCHS = arm64
+ONLY_ACTIVE_ARCH = NO
+SWIFT_VERSION = 5
+ENABLE_HARDENED_RUNTIME = YES
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+
+NB_BUNDLE_PREFIX = org.ntfsbridge
+PRODUCT_BUNDLE_IDENTIFIER = $(NB_BUNDLE_PREFIX).NTFSBridge
+
+#include? "Local.xcconfig"

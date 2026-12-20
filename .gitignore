@@ -1,0 +1,33 @@
+# Build output (engine library, test images, benchmark results, the built app)
+build/
+DerivedData/
+
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# Local signing settings: contains your Apple team ID (copy Config/Local.xcconfig.example)
+Config/Local.xcconfig
+
+# Disk images and generated binaries
+*.img
+*.dmg
+*.dylib
+*.o
+*.a
+*.dSYM/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS and editors
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Internal working notes and assistant settings
+AI_CONTEXT.md
+.claude/

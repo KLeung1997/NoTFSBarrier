@@ -1,0 +1,61 @@
+Subject: libntfs-3g: bound the B+tree descent in ntfs_inode_lookup_by_name()
+
+Bug: ntfs_inode_lookup_by_name() (libntfs-3g/dir.c) follows child-node
+pointers of a directory index with a goto loop that has no depth limit and
+no revisit check. The child VCN comes straight from the volume. An INDX block
+whose last entry is marked "has child node" (and the block marked non-leaf)
+with its own VCN as the child makes every lookup of a name that sorts after
+all entries of that block spin forever at 100% CPU (the block re-reads and
+re-validates fine each time, so no error is ever raised). A cycle of two or
+more blocks does the same.
+
+Impact: denial of service by a crafted or corrupted NTFS volume (a hang of the
+process, in a file system extension of the whole mount) for every caller of
+the function: lookup, create, unlink, link/rename, the hibernation check at
+mount, and ntfs_pathname_to_inode(). Found by review of NTFSBridge; no data
+is modified by the loop itself.
+
+Fix: count the levels like ntfs_index_lookup() does (MAX_PARENT_VCN, index.c)
+and fail with EIO beyond it, and reject a child VCN equal to the VCN of the
+block it was read from. Valid trees are untouched (depth stays far below 32).
+
+This should be reported upstream (ntfs-3g / tuxera) as a security bug.
+
+--- a/libntfs-3g/dir.c
++++ b/libntfs-3g/dir.c
+@@ -252,6 +252,7 @@
+ 	VCN vcn;
+ 	u64 mref = 0;
+ 	s64 br;
++	int depth = 0;
+ 	ntfs_volume *vol;
+ 	ntfs_attr_search_ctx *ctx;
+ 	INDEX_ROOT *ir;
+@@ -396,6 +397,15 @@
+ 	vcn = sle64_to_cpup((sle64*)((u8*)ie + le16_to_cpu(ie->length) - 8));
+ 
+ descend_into_child_node:
++
++	/* A B+tree is bounded in depth (as in ntfs_index_lookup()) */
++	if (++depth >= MAX_PARENT_VCN) {
++		ntfs_log_error("Index is over %d level deep in directory "
++			       "inode %lld\n", MAX_PARENT_VCN,
++			       (unsigned long long)dir_ni->mft_no);
++		errno = EIO;
++		goto close_err_out;
++	}
+ 
+ 	/* Read the index block starting at vcn. */
+ 	br = ntfs_attr_mst_pread(ia_na, vcn << index_vcn_size_bits, 1,
+@@ -487,9 +497,9 @@
+ 		}
+ 		/* Child node present, descend into it. */
+ 		vcn = sle64_to_cpup((sle64*)((u8*)ie + le16_to_cpu(ie->length) - 8));
+-		if (vcn >= 0)
++		if (vcn >= 0 && vcn != sle64_to_cpu(ia->index_block_vcn))
+ 			goto descend_into_child_node;
+-		ntfs_log_error("Negative child node vcn in directory inode "
++		ntfs_log_error("Invalid child node vcn in directory inode "
+ 			       "0x%llx.\n", (unsigned long long)dir_ni->mft_no);
+ 		errno = EIO;
+ 		goto close_err_out;
