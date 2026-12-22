@@ -53,11 +53,12 @@ clang $CFLAGS -o "$OUT/equiv_cache" "$OUT/equiv_engine.o" "$OUT/ntfsbridge.o" \
   "$ROOT/build/engine/lib/libntfs-3g.a" -framework CoreFoundation
 clang $CFLAGS -o "$OUT/equiv_nocache" "$OUT/equiv_engine.o" "$OUT/ntfsbridge-nocache.o" \
   "$ROOT/build/engine/lib/libntfs-3g.a" -framework CoreFoundation
+# '|| true' below: a failing run must reach the [ FAIL ] line that prints its output, not die silently under set -e.
 for S in 512 4096; do
   for MODE in plain full; do
     BASE="$ROOT/build/test-images/equiv-base-$MODE-$S.img"; rm -f "$BASE"
-    A=$(DYLD_INSERT_LIBRARIES="$OUT/fixedclock.dylib" "$OUT/equiv_cache" "$ROOT" $S "$BASE" "$ROOT/build/test-images/equiv-a-$S.img" $MODE 2>&1 | grep -v normalized | tail -2 | tr '\n' ' ')
-    B=$(DYLD_INSERT_LIBRARIES="$OUT/fixedclock.dylib" "$OUT/equiv_nocache" "$ROOT" $S "$BASE" "$ROOT/build/test-images/equiv-b-$S.img" $MODE 2>&1 | grep -v normalized | tail -2 | tr '\n' ' ')
+    A=$(DYLD_INSERT_LIBRARIES="$OUT/fixedclock.dylib" "$OUT/equiv_cache" "$ROOT" $S "$BASE" "$ROOT/build/test-images/equiv-a-$S.img" $MODE 2>&1 | grep -v normalized | tail -2 | tr '\n' ' ') || true
+    B=$(DYLD_INSERT_LIBRARIES="$OUT/fixedclock.dylib" "$OUT/equiv_nocache" "$ROOT" $S "$BASE" "$ROOT/build/test-images/equiv-b-$S.img" $MODE 2>&1 | grep -v normalized | tail -2 | tr '\n' ' ') || true
     HA=$(echo "$A" | sed "s/.*HASH //; s/ *\$//"); HB=$(echo "$B" | sed "s/.*HASH //; s/ *\$//")
     if [ -n "$HA" ] && [ ${#HA} -eq 64 ] && [ "$HA" = "$HB" ]; then
       echo "[ PASS ] equivalence $MODE sector $S: identical device bytes ($HA)"
