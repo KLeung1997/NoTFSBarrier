@@ -4,6 +4,7 @@
  * timestamp libntfs-3g writes is identical between runs.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
+#include <stdlib.h>
 #include <sys/time.h>
 #include <time.h>
 
@@ -29,3 +30,10 @@ static int my_clock_gettime(clockid_t id, struct timespec *ts)
 INTERPOSE(my_time, time);
 INTERPOSE(my_gettimeofday, gettimeofday);
 INTERPOSE(my_clock_gettime, clock_gettime);
+
+/*
+ * Only the test binary is to be interposed. Child processes (the harness copies
+ * images with cp) must not inherit the variable: where SIP is off (CI runners),
+ * dyld would try to load this arm64 image into an arm64e system binary and abort.
+ */
+__attribute__((constructor)) static void drop_insert_env(void) { unsetenv("DYLD_INSERT_LIBRARIES"); }
