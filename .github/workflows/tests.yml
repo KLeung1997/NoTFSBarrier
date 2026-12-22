@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    # Apple silicon runner: the build is arm64 only and targets macOS 15.4.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build libntfs-3g (pinned tarball, checksums verified)
+        run: scripts/build-engine.sh
+      - name: Engine tests (sanitizers, cache equivalence, fsck)
+        run: NB_SKIP_LARGE=1 scripts/test-engine.sh
+      - name: Fuzz smoke (300 deterministic iterations)
+        run: scripts/fuzz-engine.sh 300 1
+      - name: WebDAV server self-test
+        # 'nbctl.sh list' builds the bridge library and a test image; it mounts nothing.
+        run: |
+          Tools/webdav-test/nbctl.sh list
+          /usr/bin/python3 Tools/webdav-test/selftest.py
+      - name: Keep build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build/engine-work/**/*.log
+            build/fuzz/
+          if-no-files-found: ignore

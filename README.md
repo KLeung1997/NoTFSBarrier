@@ -1,5 +1,7 @@
 # NoTFSBarrier
 
+[![tests](https://github.com/KLeung1997/NoTFSBarrier/actions/workflows/tests.yml/badge.svg)](https://github.com/KLeung1997/NoTFSBarrier/actions/workflows/tests.yml)
+
 NoTFSBarrier lets a Mac with Apple silicon read and write NTFS drives. It does not use macFUSE, kernel extensions or a change to System Integrity Protection (SIP). It is a menu bar app built on libntfs-3g.
 
 It is not a finished product. It is not a native macOS file system driver yet (see [Native driver](#native-driver-fskit)). There is no installer, and you build it yourself.
@@ -36,7 +38,7 @@ Everything below describes compatibility mode unless it says otherwise. For the 
 
 ## Quick start
 
-Run these in Terminal. Replace `https://github.com/KLeung1997/NoTFSBarrier.git` with the address of this repository.
+Run these in Terminal.
 
 ```sh
 git clone https://github.com/KLeung1997/NoTFSBarrier.git ntfsbridge
