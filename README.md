@@ -214,6 +214,10 @@ The app does not install anything else, and does not install a login item, a dae
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 - Reporting a vulnerability: [SECURITY.md](SECURITY.md).
 
+## How this was built
+
+Built with AI coding agents (Claude Code), with a second AI model reviewing changes. I specified the design, verified and tested the output, and ran it on real drives.
+
 ## Licence
 
 NoTFSBarrier is distributed under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later). The full text of version 2 is in [LICENSE](LICENSE). The reason is that libntfs-3g is GPL-2.0-or-later and is statically linked into the program. Files in this repository are GPL-2.0-or-later unless stated otherwise. Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
