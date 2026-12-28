@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Debug build of NoTFSBarrier into build/DerivedData.
 #   --no-sign     build with CODE_SIGNING_ALLOWED=NO (compile check only)
 #   --provision   pass -allowProvisioningUpdates (registers App IDs in YOUR

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Device round-trip benchmark (simulated latency: no sleeping). Usage:
 #   scripts/bench-engine.sh [variant] [workload-prefix]
 # variant: "after" (default; the bridge as it is), "before" (same source compiled with

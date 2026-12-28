@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 import SwiftUI
 import AppKit
 
@@ -13,6 +14,7 @@ struct ActiveSession: Equatable {
     var mountpoint: String = ""
     var slow = false                // opening for > 10 s
     var safe = "unknown"            // safe | busy | error | unknown (rw only; from the helper's status)
+    var space: Space?
 }
 
 struct RowMessage: Equatable {
@@ -181,6 +183,7 @@ final class AppModel: ObservableObject {
         if !s.mode.isEmpty { a.granted = s.mode }
         if !s.mountpoint.isEmpty { a.mountpoint = s.mountpoint }
         a.safe = s.safe
+        a.space = s.space
         if a != active { active = a }
     }
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 import SwiftUI
 import AppKit
 
@@ -77,6 +78,7 @@ struct PanelView: View {
         HStack {
             Menu {
                 Toggle("Show test image", isOn: $model.showTestImage)
+                Button("Licence and legal notices") { openWindow(id: "legal"); NSApp.activate(ignoringOtherApps: true) }
                 Button("Native driver (requires Apple Developer Program)…") {
                     openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true)
                 }
@@ -95,6 +97,11 @@ struct ErrorText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label(message.text, systemImage: "exclamationmark.triangle.fill").fixedSize(horizontal: false, vertical: true)
+            if message.text.contains("Full Disk Access") {
+                Button("Open Full Disk Access Settings") {
+                    if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") { NSWorkspace.shared.open(u) }
+                }
+            }
             if !message.details.isEmpty {
                 DisclosureGroup("Details") {
                     Text(message.details).font(.caption.monospaced()).textSelection(.enabled)
@@ -112,23 +119,32 @@ struct DriveRow: View {
     private var mine: ActiveSession? { model.active?.driveID == drive.id ? model.active : nil }
     private var otherBusy: Bool { model.active != nil && mine == nil }
 
-    private var statusText: String {
-        guard let a = mine else { return "Not mounted" }
+    /// Short headline, optional explanation, and a symbol: the state is never carried by colour alone.
+    private struct Status { var title: String; var detail: String?; var symbol: String?; var tint: Color = .secondary }
+
+    private var status: Status {
+        guard let a = mine else { return Status(title: "Not mounted") }
         switch a.phase {
-        case .opening: return a.slow ? "Opening drive… this can take a few minutes for large drives" : "Waiting for macOS permission…"
-        case .ejecting: return "Ejecting…"
-        case .stale: return "A previous session was not closed properly. Eject to clean up."
+        case .opening:
+            return a.slow ? Status(title: "Opening drive…", detail: "This can take a few minutes for large drives.")
+                : Status(title: "Waiting for macOS permission…")
+        case .ejecting: return Status(title: "Ejecting…", detail: "Don't unplug yet.")
+        case .stale:
+            return Status(title: "Not closed properly last time", detail: "Eject to clean up.", symbol: "exclamationmark.triangle.fill", tint: .orange)
         case .mounted:
             if a.granted == "rw" {
                 switch a.safe {
-                case "safe": return "Read & Write. Idle: everything received is saved. Once your copies have finished, it is safe to unplug."
-                case "busy": return "Read & Write. In use: don't unplug"
-                case "error": return "Read & Write. Saving failed: use Eject, don't unplug"
-                default: return "Read & Write"
+                case "safe": return Status(title: "Idle: everything received is saved", detail: "Safe to unplug once your copies in Finder have finished.", symbol: "checkmark.circle.fill", tint: .green)
+                case "busy": return Status(title: "In use: don't unplug", symbol: "arrow.up.arrow.down.circle.fill", tint: .orange)
+                case "error": return Status(title: "Saving failed: don't unplug", detail: "Use Eject to close the drive.", symbol: "xmark.octagon.fill", tint: .red)
+                default: return Status(title: "Read & Write")
                 }
             }
-            if a.requested == "rw" { return "Read-only. Writing was refused" + (a.reason.isEmpty ? "." : ": \(a.reason)") }
-            return "Read-only"
+            if a.requested == "rw" {
+                let why = a.reason.isEmpty ? nil : "Writing was refused: \(a.reason)."
+                return Status(title: "Read-only", detail: [why, Parse.readOnlyAdvice(a.reason)].compactMap { $0 }.joined(separator: "\n"), symbol: "lock.fill")
+            }
+            return Status(title: "Read-only", symbol: "lock.fill")
         }
     }
 
@@ -143,12 +159,27 @@ struct DriveRow: View {
                 Spacer()
                 menu
             }
-            HStack(spacing: 6) {
+            let st = status
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if mine?.phase == .opening || mine?.phase == .ejecting { ProgressView().controlSize(.small) }
-                Text(statusText).font(.callout).fixedSize(horizontal: false, vertical: true)
+                if let sym = st.symbol { Image(systemName: sym).foregroundStyle(st.tint) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(st.title).font(.callout)
+                    if let d = st.detail, !d.isEmpty { Text(d).font(.caption).foregroundStyle(.secondary) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(drive.name): \(statusText)")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(drive.name): \(st.title). \(st.detail ?? "")")
+            if mine?.phase == .mounted, let sp = mine?.space {
+                VStack(alignment: .leading, spacing: 2) {
+                    ProgressView(value: sp.used).tint(sp.used > 0.9 ? .orange : .accentColor)
+                    Text(sp.text).font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(sp.text)
+                .help("Updated when the drive is idle. Finder shows zero for this drive because of how it is connected.")
+            }
             if let m = model.messages[drive.id] {
                 ErrorText(message: m)
                 if m.canRetryEject { Button("Retry") { Task { await model.eject() } } }

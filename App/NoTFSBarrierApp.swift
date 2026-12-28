@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 import SwiftUI
 import AppKit
 
@@ -28,6 +29,27 @@ struct NoTFSBarrierApp: App {
         Window("NoTFSBarrier", id: "main") { StatusView(status: ExtensionStatus()) }
             .windowResizability(.contentSize)
             .defaultLaunchBehavior(.suppressed)
+
+        Window("Licence and legal notices", id: "legal") { LegalView() }
+            .windowResizability(.contentSize)
+            .defaultLaunchBehavior(.suppressed)
+    }
+}
+
+/// The notices GPL-2.0 asks an interactive program to show (copyright, no warranty, where the licence and source are).
+struct LegalView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("NoTFSBarrier").font(.title2).bold()
+            Text("Copyright © 2026 the NoTFSBarrier authors. Contains libntfs-3g, copyright the ntfs-3g authors and contributors.")
+            Text("NoTFSBarrier comes with ABSOLUTELY NO WARRANTY, to the extent permitted by law. Back up your drive first.").fontWeight(.semibold)
+            Text("This is free software: you may use, change and redistribute it under the GNU General Public License, version 2 or any later version.")
+            Text("NoTFSBarrier is an independent project. It is not affiliated with, endorsed by or sponsored by Microsoft, Tuxera or Apple. NTFS and Windows are trademarks of Microsoft; macOS and Finder are trademarks of Apple. Names are used only to describe compatibility.")
+            Link("Source code and full licence", destination: URL(string: "https://github.com/KLeung1997/NoTFSBarrier")!)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding()
+        .frame(width: 420)
     }
 }
 

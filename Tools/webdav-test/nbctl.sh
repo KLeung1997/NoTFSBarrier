@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT.
 # Non-interactive session helper behind the "NoTFSBarrier Test" click-to-use app (see README.md).
 #   nbctl.sh list                         id<TAB>kind<TAB>name<TAB>size<TAB>node  (image + attached NTFS partitions)
@@ -270,7 +271,9 @@ cmd_status() {
   local m=0; is_mounted && m=1
   local safe=unknown; [ "$st" = running ] && safe=$(head -1 "$SAFEF" 2>/dev/null)
   case "$safe" in safe|busy|error) ;; *) safe=unknown ;; esac
+  local free="" total=""; [ "$st" = running ] && read -r free total < <(sed -n '2s/^\([0-9]\{1,\}\) \([0-9]\{1,\}\)$/\1 \2/p' "$SAFEF" 2>/dev/null)
   echo "state=$st"; echo "safe=$safe"; echo "kind=$S_kind"; echo "id=$S_id"; echo "label=$S_label"; echo "mode=$S_mode"; echo "mounted=$m"; echo "mountpoint=$MNT"
+  echo "free=$free"; echo "total=$total"   # bytes, as of the last idle moment; empty if unknown
 }
 
 case "${1:-}" in

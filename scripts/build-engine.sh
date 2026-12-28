@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds a static arm64 libntfs-3g (no FUSE, no default unix I/O ops) plus
 # mkntfs/ntfsfix/ntfsinfo/ntfsresize (test tools only, built in a second tree that keeps
 # the default ops). Products land in build/engine (atomic renames), the source/build trees in

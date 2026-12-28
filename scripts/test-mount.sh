@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT (no FSKit involved).
 # Serves an NTFS image through the NoTFSBarrier engine over loopback WebDAV and mounts it
 # in Finder via mount_webdav. Usage: scripts/test-mount.sh [image] [--ro] [--port N]

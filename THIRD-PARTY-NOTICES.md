@@ -47,7 +47,7 @@ The source is not edited. These patches are applied to a fresh extraction at bui
 
 | Patch | Change |
 |---|---|
-| `Vendor/patches/0001-bound-index-descent-in-lookup-by-name.patch` | In `ntfs_inode_lookup_by_name()` (`libntfs-3g/dir.c`), limit the depth of the directory index descent and reject a child block that points to its own block. This stops an endless loop on a crafted volume. |
+| `Vendor/patches/0001-bound-index-descent-in-lookup-by-name.patch` | In `ntfs_inode_lookup_by_name()` (`libntfs-3g/dir.c`), limit the depth of the directory index descent and reject a child block that points to its own block. This stops an endless loop on a crafted volume. Changed by the NoTFSBarrier project on 2026-12-18. |
 
 The patch is a modification of GPL code and is under the same licence (GPL-2.0-or-later). It has not yet been sent upstream.
 

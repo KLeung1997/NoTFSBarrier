@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 import Foundation
 
 /// Headless checks: `NoTFSBarrier --selftest`. Uses only the safe test image in a scratch workdir under build/.
@@ -46,6 +47,13 @@ enum SelfTest {
               Parse.status("state=running\nsafe=safe\n")?.safe == "safe" && Parse.status("state=running\nsafe=busy\n")?.safe == "busy"
               && Parse.status("state=running\n")?.safe == "unknown" && Parse.status("state=running\nsafe=yes\n")?.safe == "unknown")
         check("status: running mounted", Parse.status("state=running\nkind=image\nid=image\nlabel=NTFSBRIDGE\nmode=ro\nmounted=1\nmountpoint=/m\n")?.mounted == true)
+        let sp = Parse.status("state=running\nfree=250\ntotal=1000\n")?.space
+        check("status: free space parsed", sp?.free == 250 && sp?.total == 1000 && sp?.used == 0.75)
+        check("status: absent or impossible free space is unknown", Parse.status("state=running\nfree=\ntotal=\n")?.space == nil
+              && Parse.status("state=running\nfree=9\ntotal=5\n")?.space == nil && Parse.status("state=running\nfree=0\ntotal=0\n")?.space == nil)
+        check("read-only advice: each refusal has a next step", Parse.readOnlyAdvice("the volume is hibernated or has Windows Fast Startup metadata")?.contains("Restart") == true
+              && Parse.readOnlyAdvice("the volume's dirty flag is set")?.contains("chkdsk") == true
+              && Parse.readOnlyAdvice("the NTFS journal is not clean (unsafe removal)")?.contains("chkdsk") == true && Parse.readOnlyAdvice("read-only was requested") == nil)
         check("stop: none", Parse.stop(code: 0, out: "result=none\n", err: "") == .none)
         check("stop: clean", Parse.stop(code: 0, out: "result=stopped\nengine=ok\nremount=na\nverdict=ok\nkind=image\n", err: "") == .stopped(engineOK: true, remountFailed: false, problems: false))
         check("stop: engine failed", Parse.stop(code: 0, out: "result=stopped\nengine=failed\nremount=failed\nverdict=problems\nkind=image\n", err: "") == .stopped(engineOK: false, remountFailed: true, problems: true))
@@ -98,6 +106,7 @@ enum SelfTest {
         let mp = model.active?.mountpoint ?? ""
         check("rw: write a file and read it back", !mp.isEmpty && writeRead(mp))
         for _ in 0..<40 where model.active?.safe != "safe" { try? await Task.sleep(nanoseconds: 500_000_000); await model.syncSession() }
+        check("rw: free space reported", (model.active?.space?.free ?? 0) > 0, "\(String(describing: model.active?.space))")
         check("rw: idle -> safe to unplug", model.active?.safe == "safe", "\(String(describing: model.active?.safe))")
         let r1 = await model.eject()
         check("rw: eject -> stopped, engine clean", r1 == .stopped(engineOK: true, remountFailed: false, problems: false), "\(r1)")

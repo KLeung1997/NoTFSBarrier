@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """
 DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT.
 Protocol-level self test for ntfs_webdav.py (http.client, stdlib only). Creates a fresh
@@ -758,7 +759,7 @@ def main():
         os.remove(qst)
     def status():
         try:
-            return open(qst).read().strip()
+            return open(qst).read().split("\n")[0]
         except OSError:
             return None
     def wait_status(want, t=15):
@@ -781,6 +782,8 @@ def main():
     st, _, _ = qc.req("PUT", "/idle.txt", b"idle data")
     check("idle: PUT ok, status busy", st == 201 and status() == "busy", (st, status()))
     check("idle: becomes safe after quiet", wait_status("safe"), status())
+    free, total = map(int, open(qst).read().split("\n")[1].split())
+    check("idle: status carries free and total bytes", 0 < free < total <= 64 << 20, (free, total))
     check("idle: copy taken while safe mounts rw with the data", copy_mounts_clean("idle.txt", b"idle data"))
     st, got, _ = qc.req("GET", "/idle.txt")
     time.sleep(2.5)

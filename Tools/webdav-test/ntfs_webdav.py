@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """
 DEVELOPER-ONLY TEST HARNESS -- NOT THE PRODUCT.
 
@@ -280,6 +281,7 @@ class Session:
         self.act_lock = threading.Lock()
         self.inflight, self.last_act, self.status = 0, time.monotonic(), None   # see quiesce_if_idle
         self.status_file, self.quiesce_failed_at = None, None
+        self.free = 0   # free bytes when last idle; published with the status
         self.cache = cache
         self.names, self.attrs, self.lists, self.nent = {}, {}, {}, 0
         is_dev = bool(allow_device)
@@ -386,6 +388,7 @@ class Session:
             raise SystemExit("nb_mount failed: errno %d (%s)" % (err, os.strerror(err)))
         self.ro_reason = self.info.ro_reason
         self.read_only = self.ro_reason != 0
+        self.free = self.info.free_bytes
         self.root = self.L.nb_root(self.vol)
 
     # -- short-lived caches (all under self.lock). This process is the ONLY writer of the volume, so every
@@ -566,7 +569,8 @@ class Session:
 
     def set_status(self, st):
         """safe = nothing pending, in-use marker clear (OK to unplug); busy = writes may be pending; error = the
-        last quiesce failed. Printed on every change and written atomically to --status-file if given."""
+        last quiesce failed. Printed on every change and written atomically to --status-file if given
+        (line 1: the status; line 2: free and total bytes as of the last idle moment)."""
         if st == self.status:
             return
         try:
@@ -577,7 +581,7 @@ class Session:
             try:
                 tmp = self.status_file + ".tmp"
                 with open(tmp, "w") as f:
-                    f.write(st + "\n")
+                    f.write("%s\n%d %d\n" % (st, self.free, self.info.total_bytes))
                 os.replace(tmp, self.status_file)
             except OSError:
                 # could not publish (host disk full?): a stale "safe" must not survive. Readers treat a
@@ -624,6 +628,9 @@ class Session:
                 self.set_status("error")
             else:
                 self.quiesce_failed_at = None
+                i = NbInfo()
+                if self.L.nb_volume_get_info(self.vol, ctypes.byref(i)) == 0:
+                    self.free = i.free_bytes
                 with self.act_lock:
                     # a request that arrived while we were quiescing is waiting for the engine lock and
                     # may be about to write: it has already said "busy", so do not overwrite that
