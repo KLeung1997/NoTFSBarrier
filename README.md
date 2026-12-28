@@ -168,7 +168,7 @@ To see the helper's log while a session is open, look at `build/webdav/run/serve
 - **It is slower than a native driver.** Every operation goes through the WebDAV client and a local server.
 - **Large copies need free space on the Mac.** macOS's WebDAV client stages uploads on the internal disk before sending them. Copying a large file needs about that much free space on the Mac.
 - **One drive at a time.**
-- **The session token is visible to other programs running as you.** The mount is a URL that contains a secret token. It appears in the mount table. Whether other user accounts on the same Mac can see it has not been checked. While a drive is open, any program that runs as your user can read it and reach the drive. Keep sessions short. See [SECURITY.md](SECURITY.md).
+- **Programs running as you can use the drive while it is open**, as with any mounted drive. Other user accounts on the Mac need a per-session password, which is not shown in the mount table or the process list. See [SECURITY.md](SECURITY.md).
 - **Names that differ only by letter case.** NTFS on Windows treats `File.txt` and `file.txt` as the same name, and the engine refuses to create a name that matches an existing one apart from case. Linux and WSL can create such pairs on the same NTFS volume. The engine can look them up exactly, but this has not been checked through Finder.
 - **Not supported or not complete:**
   - Hard links, symbolic links, reparse point contents, extended attributes and alternate data streams were left out of the design ([FEASIBILITY.md](FEASIBILITY.md)). How compatibility mode presents them has not been verified. Do not rely on them.

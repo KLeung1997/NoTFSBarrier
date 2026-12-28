@@ -105,6 +105,10 @@ enum SelfTest {
         check("rw: mounted read & write", model.active?.phase == .mounted && model.active?.granted == "rw", "\(String(describing: model.active))")
         let mp = model.active?.mountpoint ?? ""
         check("rw: write a file and read it back", !mp.isEmpty && writeRead(mp))
+        let secret = ((try? String(contentsOfFile: work + "/run/token", encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let mounts = await Backend.run("/sbin/mount", []).out, procs = await Backend.run("/bin/ps", ["axww", "-o", "command="]).out
+        check("rw: session secret is not in the mount table or process list", secret.count >= 16 && mounts.contains(mp)
+              && !mounts.contains(secret) && !procs.contains(secret))
         for _ in 0..<40 where model.active?.safe != "safe" { try? await Task.sleep(nanoseconds: 500_000_000); await model.syncSession() }
         check("rw: free space reported", (model.active?.space?.free ?? 0) > 0, "\(String(describing: model.active?.space))")
         check("rw: idle -> safe to unplug", model.active?.safe == "safe", "\(String(describing: model.active?.safe))")

@@ -156,7 +156,7 @@ cmd_start() {
     port=$(/usr/bin/python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
     token=$(/usr/bin/python3 -c 'import secrets;print(secrets.token_urlsafe(24))')
   fi
-  local args=("$target" --port "$port" --token-file "$TOKF" --stop-file "$STOPF" --status-file "$SAFEF")
+  local args=("$target" --port "$port" --token-file "$TOKF" --stop-file "$STOPF" --status-file "$SAFEF" --lib "$DYLIB")
   if [ "$kind" = image ]; then [ "$mode" = ro ] && args+=(--ro)
   else args+=(--allow-device); [ "$mode" = rw ] && args+=(--rw); fi
 
@@ -218,13 +218,13 @@ cmd_mount() {
   load; MNT="$W/mnt/$S_mname"
   [ "$S_phase" = running ] && alive "$S_pid" || die "the server is not running; use stop to clean up"
   if ! is_mounted; then
-    local tok="$S_token"; [ -n "$tok" ] || tok=$(head -1 "$TOKF" 2>/dev/null)   # old sessions kept it in the state file
-    [ -n "$tok" ] || die "the session token is missing; use stop to clean up"
+    [ -s "$TOKF" ] || die "the session token is missing; use stop to clean up"
     mkdir -p "$MNT"
     # -S is kept on purpose (see README "mount_webdav -S"): it makes df/Finder show 0 capacity and macOS unmounts at once
     # if the server is slow, but WITHOUT -S the first filesystem access after the mount stalls for 90 s (measured).
-    mount_webdav -S -v "${S_label#-}" "http://127.0.0.1:$S_port/$tok/" "$MNT" 2>"$RUN/mount.err" \
-      || { local m; m=$(cat "$RUN/mount.err"); rm -f "$RUN/mount.err"; die "mount_webdav failed: ${m//$tok/<token>}"; }
+    # The secret goes to mount_webdav over a private terminal, so neither `mount` nor `ps` shows it.
+    /usr/bin/python3 "$ROOT/Tools/webdav-test/mount_private.py" "$TOKF" "${S_label#-}" "http://127.0.0.1:$S_port/" "$MNT" 2>"$RUN/mount.err" \
+      || { local m; m=$(cat "$RUN/mount.err"); rm -f "$RUN/mount.err"; die "mount_webdav failed: $m"; }
     rm -f "$RUN/mount.err"
   fi
   S_mounted=1; save

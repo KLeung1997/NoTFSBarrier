@@ -67,8 +67,8 @@ start_server() {
 }
 stop_server() { kill -INT "$SRV"; wait "$SRV"; SRVRC=$?; SRV=""; }
 start_server
-URL="http://127.0.0.1:$PORT/$TOKEN/"
-domount() { mount_webdav -S -v BENCH "$URL" "$MNT" 2>"$P/mount.err" || { cat "$P/mount.err"; exit 1; }; MOUNTED=1; }
+URL="http://127.0.0.1:$PORT/"
+domount() { /usr/bin/python3 "$ROOT/Tools/webdav-test/mount_private.py" "$TOKF" BENCH "$URL" "$MNT" 2>"$P/mount.err" || { cat "$P/mount.err"; exit 1; }; MOUNTED=1; }
 doumount() { umount "$MNT" 2>/dev/null || { sleep 1; umount -f "$MNT"; }; MOUNTED=0; }
 domount; V="$MNT"
 stat_mark() { local n; n=$(grep -c '^STATS' "$LOG"); kill -USR1 "$SRV"; for _ in $(seq 1 50); do [ "$(grep -c '^STATS' "$LOG")" -gt "$n" ] && return; sleep 0.1; done; }
