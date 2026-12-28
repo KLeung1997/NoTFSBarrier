@@ -39,7 +39,14 @@
 #include "ntfs-3g/mft.h"
 
 #define NB_MAX_IO       (1u << 30)      /* single read/write cap: 1 GiB */
-#define NB_CHUNK        (1u << 20)      /* device callback / attr write chunk */
+#define NB_CHUNK        (1u << 20)      /* largest single device callback */
+/* nb_write hands the library up to this much at once. Each piece costs one $Bitmap and
+ * one MFT record write (two seeks) besides the data, in the same order whatever the size.
+ * The file's size is recorded before its data, so this also bounds how much of the file
+ * being written can hold stale bytes if the device goes away in the middle. */
+#ifndef NB_WRITE_CHUNK
+#define NB_WRITE_CHUNK  (8u << 20)
+#endif
 #define NB_MAX_SECTOR   (1u << 20)
 #define NB_NAME_UNITS   255
 #define NTFS_EPOCH_DIFF 11644473600LL   /* seconds 1601-01-01 -> 1970-01-01 */
@@ -2262,7 +2269,7 @@ int nb_write(nb_volume *v, nb_ref ref, uint64_t offset, const void *buf, size_t 
     }
     size_t got = 0;
     while (got < len) {
-        size_t c = len - got > NB_CHUNK ? NB_CHUNK : len - got;
+        size_t c = len - got > NB_WRITE_CHUNK ? NB_WRITE_CHUNK : len - got;
         s64 r = ntfs_attr_pwrite(na, (s64)(offset + got), (s64)c, (const uint8_t *)buf + got);
         if (r <= 0) {
             e = r < 0 ? cur_errno() : EIO;

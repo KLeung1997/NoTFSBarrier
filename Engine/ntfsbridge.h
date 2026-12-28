@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
  * ntfsbridge.h — C contract between the FSKit extension (Swift) and libntfs-3g.
  *

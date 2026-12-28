@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* scenarios5.inc - cache coherence and held-inode safety (included by test_engine.c) */
 
 int nb_selfcheck_cache(nb_volume *v);       /* compiled in with -DNB_SELFCHECK (see scripts/test-engine.sh) */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Draws the NoTFSBarrier app icon with CoreGraphics and writes App/Assets.xcassets/AppIcon.appiconset.
 // Run from the repo root:  swift scripts/make-icon.swift
 import AppKit

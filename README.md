@@ -4,6 +4,10 @@
 
 NoTFSBarrier lets a Mac with Apple silicon read and write NTFS drives. It does not use macFUSE, kernel extensions or a change to System Integrity Protection (SIP). It is a menu bar app built on libntfs-3g.
 
+<img src="docs/panel.png" width="360" alt="The NoTFSBarrier panel: a drive that is idle and safe to unplug, with its free space, and a second drive that is not mounted">
+
+*The panel, drawn with sample data.*
+
 It is not a finished product. It is not a native macOS file system driver yet (see [Native driver](#native-driver-fskit)). There is no installer, and you build it yourself.
 
 ## Status and safety
@@ -76,12 +80,12 @@ Only one drive can be open at a time.
 | Menu bar icon | Panel text | Meaning |
 |---|---|---|
 | Plain drive | (no session) | Nothing is open. |
-| Drive with a checkmark | "Read & Write. Idle: everything received is saved. Once your copies have finished, it is safe to unplug." | The helper has written everything it received and cleared the in-use mark. |
-| Solid drive, no checkmark | "Read & Write. In use: don't unplug" | A write may be pending. Do not unplug. |
-| Solid drive, no checkmark | "Read & Write. Saving failed: use Eject, don't unplug" | A write or flush failed. Use Eject. |
-| Drive with a minus | "Read-only" or "Read-only. Writing was refused: ..." | The drive is open read-only. The reason follows the colon. |
+| Drive with a checkmark | "Idle: everything received is saved. Safe to unplug once your copies in Finder have finished." | The helper has written everything it received and cleared the in-use mark. |
+| Solid drive, no checkmark | "In use: don't unplug" | A write may be pending. Do not unplug. |
+| Solid drive, no checkmark | "Saving failed: don't unplug. Use Eject to close the drive." | A write or flush failed. Use Eject. |
+| Drive with a minus | "Read-only", with "Writing was refused: ..." if you asked for read/write | The drive is open read-only. The reason follows the colon, then what to do about it. |
 | Arrows | "Waiting for macOS permission...", "Opening drive...", "Ejecting..." | Working. |
-| Drive with an exclamation mark | "A previous session was not closed properly. Eject to clean up." | A helper from an earlier run is still active. Click **Eject**. |
+| Drive with an exclamation mark | "Not closed properly last time. Eject to clean up." | A helper from an earlier run is still active. Click **Eject**. |
 
 ### About "safe to unplug when idle"
 
@@ -111,7 +115,7 @@ If "Removable Volumes" is listed in Privacy & Security, allowing the app there m
 
 ## If the drive opens read-only
 
-NoTFSBarrier checks the drive before it allows writing. If any check fails, the drive opens read-only and the panel says "Read-only. Writing was refused: <reason>". The app never tries to repair the drive and has no option to force it.
+NoTFSBarrier checks the drive before it allows writing. If any check fails, the drive opens read-only and the panel says "Read-only" and "Writing was refused: <reason>". The app never tries to repair the drive and has no option to force it.
 
 | Reason shown | What it means | What to do |
 |---|---|---|
@@ -160,7 +164,7 @@ To see the helper's log while a session is open, look at `build/webdav/run/serve
 
 ## Limitations
 
-- **Finder shows zero capacity** for the drive. The share is mounted in a way that hides free space. Without this setting, the first access after mounting stalls for about 90 seconds on macOS 26. The author has not found a fix.
+- **Finder shows zero capacity** for the drive. The share is mounted in a way that hides free space. Without this setting, the first access after mounting stalls for about 90 seconds on macOS 26. The author has not found a fix. The app's panel shows the real free space instead, updated whenever the drive is idle.
 - **It is slower than a native driver.** Every operation goes through the WebDAV client and a local server.
 - **Large copies need free space on the Mac.** macOS's WebDAV client stages uploads on the internal disk before sending them. Copying a large file needs about that much free space on the Mac.
 - **One drive at a time.**
@@ -221,6 +225,12 @@ Built with AI coding agents (Claude Code), with a second AI model reviewing chan
 ## Licence
 
 NoTFSBarrier is distributed under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later). The full text of version 2 is in [LICENSE](LICENSE). The reason is that libntfs-3g is GPL-2.0-or-later and is statically linked into the program. Files in this repository are GPL-2.0-or-later unless stated otherwise. Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+There is no warranty, to the extent permitted by law. See sections 11 and 12 of the licence.
+
+## Trademarks
+
+NoTFSBarrier is an independent project. It is not affiliated with, endorsed by or sponsored by Microsoft, Tuxera or Apple. NTFS and Windows are trademarks of Microsoft. macOS, Finder and Xcode are trademarks of Apple. These names are used only to describe what the software works with.
 
 ## Acknowledgements
 

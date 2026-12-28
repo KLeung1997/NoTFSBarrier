@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # DEVELOPER-ONLY: compile the click-to-use test app (AppleScript applet) into build/NoTFSBarrier Test.app
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

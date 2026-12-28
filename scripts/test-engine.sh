@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds the engine if needed, builds the bridge + tests with ASan/UBSan and runs
 # them. Exits non-zero on any failure. NB_SKIP_LARGE=1 skips the >4 GiB test;
 # NB_ONLY=<substring> runs only matching scenarios.

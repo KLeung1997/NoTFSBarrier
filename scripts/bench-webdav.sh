@@ -1,15 +1,17 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # DEVELOPER-ONLY. Benchmarks the WebDAV harness through the real macOS WebDAV mount, against its OWN
 # throw-away image (build/perf), its own port and mount point, with --sim-hdd (modelled hard disk:
 # 8 ms seek, 150 MB/s, 20 ms/sync). Never touches build/webdav or any device.
-# Usage: scripts/bench-webdav.sh [--server PATH_TO_ntfs_webdav.py] [--port N] [--keep] [--only LETTERS] [--lib DYLIB]
+# Usage: scripts/bench-webdav.sh [--server PATH_TO_ntfs_webdav.py] [--port N] [--keep] [--only LETTERS] [--lib DYLIB] [--no-sim]
+#   --no-sim: no modelled disk latency (shows the software overhead, i.e. what an SSD would see)
 #   --lib: use this engine dylib as is (pins the engine for A/B runs); default builds build/perf from Engine/ sources
 #   --only: run just these workloads (a b c d e f; c = ls+find; b/c/d/e need the earlier ones, f needs nothing)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-P="$ROOT/build/perf"; SRVPY="$ROOT/Tools/webdav-test/ntfs_webdav.py"; PORT=18765; KEEP=0; ONLY=abcdef; PIN=
+P="$ROOT/build/perf"; SRVPY="$ROOT/Tools/webdav-test/ntfs_webdav.py"; PORT=18765; KEEP=0; ONLY=abcdef; PIN=; SIM=--sim-hdd
 while [ $# -gt 0 ]; do case "$1" in
-  --server) SRVPY="$2"; shift 2;; --port) PORT="$2"; shift 2;; --keep) KEEP=1; shift;; --only) ONLY="$2"; shift 2;; --lib) PIN="$2"; shift 2;;
+  --server) SRVPY="$2"; shift 2;; --port) PORT="$2"; shift 2;; --keep) KEEP=1; shift;; --only) ONLY="$2"; shift 2;; --lib) PIN="$2"; shift 2;; --no-sim) SIM=; shift;;
   *) echo "usage: $0 [--server PY] [--port N] [--keep]" >&2; exit 2;; esac; done
 MNT="$P/mnt"; IMG="$P/bench.img"; SRC="$P/src"; LOG="$P/bench.log"; D="$P/libntfsbridge.dylib"
 TOKEN="benchtoken$(LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 20)"; TOKF="$P/token"   # the server reads it from a 0600 file, never from argv
@@ -59,7 +61,7 @@ print("prep close", S.close())
 PY
 head -c 3000 /dev/urandom > "$SRC/small.txt"
 start_server() {
-  /usr/bin/python3 "$SRVPY" "$IMG" --port "$PORT" --token-file "$TOKF" --lib "$D" --sim-hdd --stats-interval 0 >>"$LOG" 2>&1 &
+  /usr/bin/python3 "$SRVPY" "$IMG" --port "$PORT" --token-file "$TOKF" --lib "$D" $SIM --stats-interval 0 >>"$LOG" 2>&1 &
   SRV=$!
   for _ in $(seq 1 50); do tail -n 3 "$LOG" | grep -q '^READY' && return; kill -0 "$SRV" 2>/dev/null || { cat "$LOG"; SRV=""; exit 1; }; sleep 0.2; done
 }
@@ -78,7 +80,7 @@ run() {  # name, cmd...   (remounts first; COLD=1 also restarts the server = col
   stat_mark
   printf "%-26s wall %7.2fs rc=%d\n  %s\n" "$name" "$(echo "$t1 - $t0" | bc)" "$rc" "$(grep '^STATS' "$LOG" | tail -n 1)"
 }
-echo "server: $SRVPY  (--sim-hdd)"
+echo "server: $SRVPY  (${SIM:-no simulated latency})"
 run "a) cp 300MiB in"           cp "$SRC/big.bin" "$V/big.bin"
 run "b) cp -R 500 x 16KiB"      cp -R "$SRC/tree" "$V/tree"
 run "c1) ls -lR tree"           ls -lR "$V/tree"

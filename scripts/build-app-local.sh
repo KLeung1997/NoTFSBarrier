@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds a LOCAL, ad-hoc-signed NoTFSBarrier.app (compatibility mode only) at build/NoTFSBarrier.app.
 # No Apple account, provisioning or network. The FSKit extension is removed from the copy: it cannot load without the
 # paid-team entitlement and must not be ad-hoc signed with a restricted entitlement.

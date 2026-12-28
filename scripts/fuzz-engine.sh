@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Deterministic mutation fuzzing of NTFS images through the bridge. NOT part of
 # test-engine.sh. Usage: scripts/fuzz-engine.sh [iterations=300] [base-seed=1]
 # A failing seed keeps its mutated image and log under build/fuzz/; rerun one seed with

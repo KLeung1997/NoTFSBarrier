@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 import Foundation
 
 // Everything that talks to the compatibility harness (Tools/webdav-test/nbctl.sh) lives here.
@@ -21,6 +22,19 @@ struct SessionInfo: Equatable {
     var mounted: Bool
     var mountpoint: String
     var safe = "unknown"  // safe | busy | error | unknown: safe = nothing pending and the volume is marked clean
+    var space: Space?     // nil if the helper did not say
+}
+
+/// Free and total bytes of the open volume, as of the last moment it was idle.
+struct Space: Equatable {
+    var free: Int64
+    var total: Int64
+    init?(free: String?, total: String?) {
+        guard let f = Int64(free ?? ""), let t = Int64(total ?? ""), t > 0, f >= 0, f <= t else { return nil }
+        self.free = f; self.total = t
+    }
+    var used: Double { Double(total - free) / Double(total) }
+    var text: String { "\(free.formatted(.byteCount(style: .file))) free of \(total.formatted(.byteCount(style: .file)))" }
 }
 
 struct StartInfo: Equatable {
@@ -71,7 +85,20 @@ enum Parse {
         guard let st = d["state"], st != "none" else { return nil }
         return SessionInfo(state: st, kind: d["kind"] ?? "", id: d["id"] ?? "", label: d["label"] ?? "",
                            mode: d["mode"] ?? "", mounted: d["mounted"] == "1", mountpoint: d["mountpoint"] ?? "",
-                           safe: ["safe", "busy", "error"].contains(d["safe"] ?? "") ? d["safe"]! : "unknown")
+                           safe: ["safe", "busy", "error"].contains(d["safe"] ?? "") ? d["safe"]! : "unknown",
+                           space: Space(free: d["free"], total: d["total"]))
+    }
+
+    /// What the person can do about a refused read/write mount, from the engine's reason. nil = nothing specific to add.
+    static func readOnlyAdvice(_ reason: String) -> String? {
+        if reason.contains("hibernated") {
+            return "Connect the drive to the Windows PC, choose Restart (not Shut down), then use Safely Remove. Turning off Fast Startup stops this happening again."
+        }
+        if reason.contains("dirty flag") || reason.contains("journal") {
+            return "Connect the drive to a Windows PC and run chkdsk X: /f (X is the drive letter), then use Safely Remove."
+        }
+        if reason.contains("not writable") { return "Check whether the drive has a write-protect switch, then mount it again." }
+        return nil
     }
 
     static func start(_ text: String) -> StartInfo? {
