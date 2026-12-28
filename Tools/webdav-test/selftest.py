@@ -9,7 +9,7 @@ compares the tree and SHA-256s with what the test wrote.
 Usage: selftest.py [--port 8790]
 Env: NB_SELFTEST_OUT=dir (scratch dir, default build/webdav), NB_SELFTEST_LIB=engine dylib (default build/webdav copy)
 """
-import hashlib, http.client, os, secrets, signal, socket, stat, subprocess, sys, time
+import base64, hashlib, http.client, os, secrets, signal, socket, stat, subprocess, sys, time
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
@@ -23,7 +23,7 @@ OUT = os.environ.get("NB_SELFTEST_OUT") or os.path.join(ROOT, "build", "webdav")
 LIB = os.environ.get("NB_SELFTEST_LIB") or W.DYLIB
 IMG = os.path.join(OUT, "selftest.img")
 TOKEN = secrets.token_urlsafe(24)
-PFX = "/" + TOKEN   # every request is made under the session token
+AUTH = "Basic " + base64.b64encode((W.AUTH_USER + ":" + TOKEN).encode()).decode()   # every request carries it
 TOKFILE = os.path.join(OUT, "selftest.token")
 fails = []
 
@@ -75,9 +75,7 @@ class C:
         self.c = http.client.HTTPConnection("127.0.0.1", port, timeout=120)
     def req(self, m, path, body=None, headers=None, enc=True, bare=False):
         url = quote(path, safe="/") if enc else path
-        if not bare:
-            url = PFX + url
-        self.c.request(m, url, body=body, headers=headers or {}, encode_chunked=bool(headers and headers.get('Transfer-Encoding')))
+        self.c.request(m, url, body=body, headers=dict(headers or {}, **({} if bare else {"Authorization": AUTH})), encode_chunked=bool(headers and headers.get('Transfer-Encoding')))
         r = self.c.getresponse()
         return r.status, r.read(), r
     def close(self):
@@ -94,10 +92,10 @@ def propfind(c, path, depth="1"):
     res = {}
     for r in ET.fromstring(b).findall("D:response", ns):
         h = r.find("D:href", ns).text
-        if not h.startswith(PFX + "/"):
-            fails.append("href without token prefix: " + h)
-            print("FAIL href without token prefix", flush=True)
-        res[h[len(PFX):]] = r
+        if not h.startswith("/") or TOKEN in h:
+            fails.append("bad href: " + h)
+            print("FAIL bad href", flush=True)
+        res[h] = r
     return st, res
 
 def main():
@@ -191,18 +189,18 @@ def main():
     c.req("MKCOL", "/dir/sub"); expect["/dir/sub"] = None
     c.req("PUT", "/dir/sub/f.txt", b"deep"); expect["/dir/sub/f.txt"] = sha(b"deep")
     c.req("PUT", "/dir/g.txt", b"g"); expect["/dir/g.txt"] = sha(b"g")
-    st, _, _ = c.req("MOVE", "/dir/g.txt", headers={"Destination": "http://127.0.0.1:%d%s/moved%%20g.txt" % (PORT, PFX)})
+    st, _, _ = c.req("MOVE", "/dir/g.txt", headers={"Destination": "http://127.0.0.1:%d/moved%%20g.txt" % PORT})
     check("MOVE new dest 201", st == 201, st)
     expect["/moved g.txt"] = expect.pop("/dir/g.txt")
     check("MOVE source gone", c.req("GET", "/dir/g.txt")[0] == 404)
     c.req("PUT", "/m2.txt", b"two"); expect["/m2.txt"] = sha(b"two")
-    st, _, _ = c.req("MOVE", "/m2.txt", headers={"Destination": PFX + "/moved%20g.txt", "Overwrite": "F"})
+    st, _, _ = c.req("MOVE", "/m2.txt", headers={"Destination": "/moved%20g.txt", "Overwrite": "F"})
     check("MOVE Overwrite:F onto existing 412", st == 412, st)
-    st, _, _ = c.req("MOVE", "/m2.txt", headers={"Destination": PFX + "/moved%20g.txt", "Overwrite": "T"})
+    st, _, _ = c.req("MOVE", "/m2.txt", headers={"Destination": "/moved%20g.txt", "Overwrite": "T"})
     check("MOVE Overwrite:T replaces 204", st == 204, st)
     expect["/moved g.txt"] = expect.pop("/m2.txt")
     st, got, _ = c.req("GET", "/moved g.txt"); check("moved content", got == b"two")
-    st, _, _ = c.req("MOVE", "/dir/sub", headers={"Destination": PFX + "/renamed"})
+    st, _, _ = c.req("MOVE", "/dir/sub", headers={"Destination": "/renamed"})
     check("MOVE directory", st == 201 and c.req("GET", "/renamed/f.txt")[1] == b"deep")
     expect["/renamed"] = None; expect["/renamed/f.txt"] = expect.pop("/dir/sub/f.txt"); del expect["/dir/sub"]
     # recursive delete
@@ -256,7 +254,7 @@ def main():
     c.req("PUT", "/ct/a/f1", b"one")
     # renamed parent
     check("GET missing (negative cached)", c.req("GET", "/ct/b/f1")[0] == 404)
-    st, _, _ = c.req("MOVE", "/ct/a", headers={"Destination": PFX + "/ct/b"})
+    st, _, _ = c.req("MOVE", "/ct/a", headers={"Destination": "/ct/b"})
     check("MOVE dir /ct/a -> /ct/b", st == 201, st)
     check("old path 404 after parent rename", c.req("GET", "/ct/a/f1")[0] == 404 and
           c.req("PROPFIND", "/ct/a", headers={"Depth": "0"})[0] == 404)
@@ -282,7 +280,7 @@ def main():
           and c.req("GET", "/ct/a/z.txt")[1] == b"zz")
     # MOVE file over file, MOVE file to new name, source disappears from cache
     c.req("PUT", "/ct/a/m1", b"m1"); c.req("GET", "/ct/a/m1")
-    st, _, _ = c.req("MOVE", "/ct/a/m1", headers={"Destination": PFX + "/ct/a/z.txt"})
+    st, _, _ = c.req("MOVE", "/ct/a/m1", headers={"Destination": "/ct/a/z.txt"})
     check("MOVE over existing: dest has new data, source gone", st == 204 and c.req("GET", "/ct/a/z.txt")[1] == b"m1"
           and c.req("GET", "/ct/a/m1")[0] == 404, st)
     # delete a directory tree that was cached, recreate the same names with different content
@@ -313,20 +311,25 @@ def main():
         check("PUT forbidden name %r rejected" % bad, c.req("PUT", "/" + bad, b"x")[0] in (400, 403),
               c.req("PUT", "/" + bad, b"x")[0])
     check("MKCOL forbidden name", c.req("MKCOL", "/aux")[0] in (400, 403))
-    check("COPY is 501", c.req("COPY", "/plain.txt", headers={"Destination": PFX + "/c.txt"})[0] == 501)
+    check("COPY is 501", c.req("COPY", "/plain.txt", headers={"Destination": "/c.txt"})[0] == 501)
 
-    # --- token: no/wrong token -> 404 for every method, nothing is created or changed
+    # --- no/wrong credentials -> 401 for every method, nothing is created or changed
+    def basic(s_):
+        return {"Authorization": "Basic " + base64.b64encode(s_.encode()).decode()}
+    U = W.AUTH_USER
     for m, path, body, h in [("GET", "/plain.txt", None, {}), ("PROPFIND", "/", b"", {"Depth": "1"}),
                              ("OPTIONS", "/", None, {}), ("PUT", "/evil.txt", b"x", {}),
                              ("MKCOL", "/evil", None, {}), ("DELETE", "/plain.txt", None, {}),
                              ("MOVE", "/plain.txt", None, {"Destination": "/evil2"}),
-                             ("GET", "/" + TOKEN[:-1] + ("y" if TOKEN[-1] == "x" else "x") + "/plain.txt", None, {})]:
+                             ("GET", "/" + TOKEN + "/plain.txt", None, {}),
+                             ("GET", "/plain.txt", None, basic(U + ":" + TOKEN[:-1] + ("y" if TOKEN[-1] == "x" else "x"))),
+                             ("GET", "/plain.txt", None, basic("other:" + TOKEN)), ("GET", "/plain.txt", None, basic(U + ":")),
+                             ("GET", "/plain.txt", None, {"Authorization": AUTH + "x"}), ("GET", "/plain.txt", None, {"Authorization": "Bearer " + TOKEN})]:
         cc = C(PORT)
-        st = cc.req(m, path, body, h, bare=True)[0]; cc.close()
-        check("no/wrong token: %s %s -> 404" % (m, path[:12]), st == 404, st)
-    check("MOVE to destination outside token refused", c.req("MOVE", "/plain.txt", headers={"Destination": "/evil3"})[0] in (403, 404))
-    check("token requests left everything intact", c.req("GET", "/plain.txt")[1] == b"content of plain.txt"
-          and c.req("GET", "/evil.txt")[0] == 404 and c.req("GET", "/evil3")[0] == 404)
+        st, _, r = cc.req(m, path, body, h, bare=True); cc.close()
+        check("no/wrong credentials: %s %s -> 401" % (m, path[:6]), st == 401 and (r.getheader("WWW-Authenticate") or "").startswith("Basic "), st)
+    check("refused requests left everything intact", c.req("GET", "/plain.txt")[1] == b"content of plain.txt"
+          and c.req("GET", "/evil.txt")[0] == 404 and c.req("GET", "/evil2")[0] == 404)
     c.close()
 
     # --- stop, fsck, independent verification
@@ -432,10 +435,26 @@ def main():
     ps = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(p.pid)], capture_output=True, text=True).stdout
     check("token not in ps output of the server", TOKEN not in ps and TOKFILE in ps, ps)
     c = C(PORT); c.req("GET", "/plain.txt"); c.req("PROPFIND", "/", b"", {"Depth": "1"}); c.close()
-    cc = C(PORT); cc.req("GET", "/%s/plain.txt" % ("w" * 24), bare=True); cc.close()
+    cc = C(PORT); cc.req("GET", "/plain.txt", bare=True); cc.close()
     rc, vout = stop(p)
-    check("token absent from the --verbose server log (which does log requests)", TOKEN not in vout and "GET /<token>/plain.txt" in vout, vout[:400])
+    check("token absent from the --verbose server log (which does log requests)", TOKEN not in vout and AUTH[6:] not in vout and "GET /plain.txt" in vout, vout[:400])
     check("token absent from the READY/startup output", not any(TOKEN in l for l in lines), lines)
+
+    # --- mount helper: password only after its prompt, never echoed; gives up only while no mount can be under way
+    import mount_private as MP
+    fake = os.path.join(td0, "fake_mount")
+    def fake_mount(script, timeout):
+        with open(fake, "w") as f:
+            f.write("#!/bin/bash\n" + script)
+        os.chmod(fake, 0o700)
+        t = time.time(); rc_, o = MP.mount(TOKEN, "V", "http://127.0.0.1:1/", "/nowhere", binary=fake, timeout=timeout)
+        return rc_, o, time.time() - t
+    ask = 'read -p "Username: " u; read -s -p "Password: " p\n'
+    rc_, o, dt = fake_mount(ask + 'sleep 3; [ "$u:$p" = "%s:%s" ] && exit 7; exit 8\n' % (W.AUTH_USER, TOKEN), 1)
+    check("mount helper: waits for a slow mount past the prompt timeout, returns its status", rc_ == 7 and dt >= 3, (rc_, dt))
+    check("mount helper: password not echoed, secret not in arguments", TOKEN.encode() not in o, o)
+    rc_, o, dt = fake_mount("sleep 30\n", 1)
+    check("mount helper: no prompt -> gives up", rc_ == 1 and b"timed out" in o and dt < 5, (rc_, o, dt))
 
     # --- raw-socket helpers
     def raw(data, wait=3.0, port=PORT, tail=None):
@@ -473,7 +492,7 @@ def main():
         return st, hdr, closed
     def req_(method, path, headers, body=b""):
         h = "".join("%s: %s\r\n" % kv for kv in headers)
-        return ("%s %s%s HTTP/1.1\r\nHost: x\r\n%s\r\n" % (method, PFX, path, h)).encode() + body
+        return ("%s %s HTTP/1.1\r\nHost: x\r\nAuthorization: %s\r\n%s\r\n" % (method, path, AUTH, h)).encode() + body
     p, lines = start(IMG, PORT)
     # --- strict framing: every case must be 400 (or 413) AND close the connection; nothing created
     cases = [
@@ -577,9 +596,9 @@ def main():
     check("kept-alive connection survives an idle gap of %ds (> first-request timeout)" % (W.FIRST_TIMEOUT + 2),
           ka.req("OPTIONS", "/")[0] == 200)
     ka.close()
-    # a request without a valid token: rejected cheaply, connection closed, no body read
-    st, hdr, closed = raw(("PUT /%s/x HTTP/1.1\r\nHost: x\r\nContent-Length: 1000000\r\n\r\n" % ("q" * 24)).encode())
-    check("no valid token: 404 and connection closed before any body", st == 404 and closed and b"connection: close" in hdr, (st, closed))
+    # a request without valid credentials: rejected cheaply, connection closed, no body read
+    st, hdr, closed = raw(b"PUT /x HTTP/1.1\r\nHost: x\r\nContent-Length: 1000000\r\n\r\n")
+    check("no credentials: 401 and connection closed before any body", st == 401 and closed and b"connection: close" in hdr, (st, closed))
     rc, out = stop(p)
     check("hardening server shut down cleanly", rc == 0, out)
     # body stall (separate server with a 2 s body timeout)
@@ -788,6 +807,8 @@ def main():
     st, got, _ = qc.req("GET", "/idle.txt")
     time.sleep(2.5)
     check("idle: reads do not dirty (stays safe)", st == 200 and got == b"idle data" and status() == "safe", status())
+    cc = C(PORT + 1); st = cc.req("PUT", "/evil.txt", b"x", bare=True)[0]; cc.close()
+    check("idle: a write without credentials does not change the status", st == 401 and status() == "safe", (st, status()))
     st, _, _ = qc.req("PUT", "/idle2.txt", b"more")
     check("idle: next write goes busy again", st == 201 and status() == "busy", (st, status()))
     check("idle: safe again", wait_status("safe"), status())

@@ -22,7 +22,7 @@ The directory `Tools/webdav-test/` has "test" in its name for historical reasons
 flowchart TD
     subgraph compat[Compatibility mode - works today]
         A[Finder] --> B[macOS WebDAV client<br/>mount_webdav]
-        B -- HTTP on 127.0.0.1 + secret token --> C[ntfs_webdav.py<br/>Python, runs as you]
+        B -- HTTP on 127.0.0.1 + session password --> C[ntfs_webdav.py<br/>Python, runs as you]
         C -- ctypes --> D[libntfsbridge.dylib<br/>engine bridge + libntfs-3g]
         D -- pread / pwrite / sync callbacks --> C
         C --> E[device file descriptor<br/>from /usr/libexec/authopen]
@@ -44,12 +44,12 @@ In both modes the same engine bridge (`Engine/ntfsbridge.c`) sits between libntf
 
 1. `NoTFSBarrier.app` asks `nbctl.sh list` for drives. The helper uses `diskutil ... -plist` and lists NTFS partitions only (not whole disks, not the boot volume), plus a disposable test image.
 2. For a mount, the app runs `nbctl.sh start <id> ro|rw`. For read/write on a drive that macOS has mounted, the helper first runs `diskutil unmount` on that mount (no force). If that fails, nothing has changed.
-3. `nbctl.sh` creates a random token in a mode 0600 file, picks a free loopback port and starts `ntfs_webdav.py` detached. The server asks `/usr/libexec/authopen` for the raw device descriptor (see [below](#how-the-device-is-opened-without-root)), mounts the volume through the engine, and prints a `READY` line. If the engine had to open read-only, it also prints `READ-ONLY: <reason>`.
-4. `nbctl.sh mount` runs `mount_webdav -S http://127.0.0.1:PORT/TOKEN/ <mountpoint>`. The mount point is under `build/webdav/mnt/`. Finder opens it.
+3. `nbctl.sh` creates a random session password in a mode 0600 file, picks a free loopback port and starts `ntfs_webdav.py` detached. The server asks `/usr/libexec/authopen` for the raw device descriptor (see [below](#how-the-device-is-opened-without-root)), mounts the volume through the engine, and prints a `READY` line. If the engine had to open read-only, it also prints `READ-ONLY: <reason>`.
+4. `nbctl.sh mount` runs `mount_private.py`, which starts `mount_webdav -S -i http://127.0.0.1:PORT/ <mountpoint>` and answers its password prompt over a private pseudo-terminal. The mount point is under `build/webdav/mnt/`. Finder opens it.
 5. The server writes `safe`, `busy` or `error` to a status file after each change. The app polls `nbctl.sh status` once a second while a drive is open.
 6. `nbctl.sh stop` unmounts the share, creates the stop file, waits for the server to shut down cleanly (flush, clear the in-use marker, unmount the volume), and then asks macOS to re-mount its own read-only mount if it had been unmounted.
 
-State for the one allowed session is in `build/webdav/run/` (mode 0700): a state file, the token, the server log, the stop and exit files, the status file. It is removed when the session is closed.
+State for the one allowed session is in `build/webdav/run/` (mode 0700): a state file, the session password (`token`), the server log, the stop and exit files, the status file. It is removed when the session is closed.
 
 ## The engine contract
 

@@ -65,7 +65,7 @@ FUZZ_OP=indx-loop scripts/fuzz-engine.sh
 /usr/bin/python3 Tools/webdav-test/selftest.py
 ```
 
-It makes a fresh image under `build/webdav`, starts the server on a loopback port (8790 by default, `--port N` to change), and exercises every WebDAV method, the security limits (token, framing, limits, XML rejection), the idle-safe status and clean shutdown. It then runs `ntfsfix -n` and re-reads the image through the engine to compare the tree and checksums. The output ends with `ALL PASSED`. It took about 50 seconds here, with 281 checks.
+It makes a fresh image under `build/webdav`, starts the server on a loopback port (8790 by default, `--port N` to change), and exercises every WebDAV method, the security limits (password, framing, limits, XML rejection), the idle-safe status and clean shutdown. It then runs `ntfsfix -n` and re-reads the image through the engine to compare the tree and checksums. The output ends with `ALL PASSED`. It took about 50 seconds here, with 281 checks.
 
 Optional environment: `NB_SELFTEST_OUT=/abs/dir` (scratch folder) and `NB_SELFTEST_LIB=/abs/libntfsbridge.dylib`. Use these if a real session is open, so the test does not share `build/webdav`. It needs `build/webdav/libntfsbridge.dylib` and does not build it. On a fresh checkout, run `Tools/webdav-test/nbctl.sh list` once first. That builds the engine library and a test image, and mounts nothing.
 
@@ -97,7 +97,7 @@ scripts/test-mount.sh                  # makes build/webdav/test.img (512 MiB), 
 scripts/test-mount.sh path/to.img --ro
 ```
 
-Ctrl-C unmounts and shuts the server down, then runs `ntfsfix -n` on the image. This script starts the server without a token. Use it with images only. See [Tools/webdav-test/README.md](Tools/webdav-test/README.md).
+Ctrl-C unmounts and shuts the server down, then runs `ntfsfix -n` on the image. This script starts the server without a password. Use it with images only. See [Tools/webdav-test/README.md](Tools/webdav-test/README.md).
 
 ## Manual checklist for a real drive
 

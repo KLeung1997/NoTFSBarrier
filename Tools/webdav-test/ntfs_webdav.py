@@ -11,7 +11,7 @@ It is not FSKit, not the shipping code path, and its performance is meaningless.
 Python 3.9 stdlib only. Binds to 127.0.0.1 only. Every engine call is serialized
 by one lock (the engine is not thread safe).
 """
-import argparse, ctypes, errno, fcntl, hashlib, hmac, os, re, select, signal, socket, stat, struct, subprocess, sys, threading
+import argparse, base64, ctypes, errno, fcntl, hashlib, hmac, os, re, select, signal, socket, stat, struct, subprocess, sys, threading
 import unicodedata, uuid, xml.etree.ElementTree as ET
 from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +27,7 @@ CHUNK = 1 << 20
 WCHUNK = 8 << 20    # PUT body is fed to nb_write in pieces of up to this size (one reusable buffer per PUT)
 RCHUNK = 8 << 20    # GET reads from the engine in pieces of up to this size
 SMALL_BODY_MAX = 1 << 20   # LOCK/PROPFIND/PROPPATCH/... bodies (every method but PUT), in both framing modes
+AUTH_USER = "notfsbarrier"  # HTTP Basic user name; the password is the session token
 MAX_CONN = 32              # concurrent connections; the 33rd is answered 503 and closed at once
 FIRST_TIMEOUT = 10         # s: a NEW connection must send its first request line + headers this fast
 IDLE_TIMEOUT = 120         # s: idle gap allowed between requests on a kept-alive connection (see README: measured)
@@ -743,14 +744,11 @@ class Handler(BaseHTTPRequestHandler):
     S = None          # Session
     verbose = False
     locks = {}        # token -> path (fake, in-memory)
-    token = None      # --token: only paths under /<token>/ are served
+    auth = None       # --token-file: the exact Authorization header value every request must carry
 
     def log_message(self, fmt, *a):
         if self.verbose:
-            msg = fmt % a
-            if self.token:
-                msg = msg.replace(self.token, "<token>")   # the token is a secret: never in a log
-            sys.stderr.write("%s %s\n" % (self.address_string(), msg))
+            sys.stderr.write("%s %s\n" % (self.address_string(), fmt % a))   # request line only: never the credentials
 
     nreq = 0
     def handle_one_request(self):
@@ -899,13 +897,20 @@ class Handler(BaseHTTPRequestHandler):
             raise Fail(400, "bad UTF-8 in path")
         if any(c in (".", "..") or "\0" in c for c in comps):   # a NUL would silently truncate the name in the C engine
             raise Fail(400, "bad path")
-        if self.token is not None:
-            if not comps or not hmac.compare_digest(comps[0].encode(), self.token.encode()):
-                raise Fail(404)
-            comps = comps[1:]
         return comps
 
+    def authorized(self):
+        got = self.headers.get_all("Authorization") or []
+        return self.auth is None or (len(got) == 1 and hmac.compare_digest(got[0].encode("utf-8", "replace"), self.auth.encode()))
+
     def dispatch(self, name):
+        self.body_done = False
+        if not self.authorized():   # before anything else: no body read, no effect on the busy/idle status
+            try:
+                self.send_simple(401, b"", {"WWW-Authenticate": 'Basic realm="NoTFSBarrier"'})
+            except OSError:
+                self.close_connection = True
+            return
         t0 = time.perf_counter()
         self.S.touch(name in MODIFYING and not self.S.read_only)
         try:
@@ -917,7 +922,7 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch2(self, name):
         self.body_done = False
         try:
-            self.parts()  # token check first: wrong/missing token -> 404 + connection closed, no body read
+            self.parts()  # a bad path is refused before any body is read
             self.cl = self.framing()
             self.connection.settimeout(BODY_TIMEOUT)   # a stalled body (or a client that stops reading) times out
             if name not in ("PUT",):
@@ -1184,8 +1189,6 @@ class Handler(BaseHTTPRequestHandler):
     # -- PROPFIND
     @staticmethod
     def href(parts, is_dir):
-        if Handler.token is not None:
-            parts = [Handler.token] + list(parts)
         h = "/" + "/".join(quote(p, safe="", errors="replace") for p in parts)
         return h + "/" if is_dir and not h.endswith("/") else h
 
@@ -1327,7 +1330,7 @@ def main():
                     help="BENCHMARK ONLY, image files only: sleep a modelled hard-disk time in the device callbacks "
                          "(8 ms seek, 150 MB/s, 20 ms per sync); refused with --allow-device or a /dev path")
     ap.add_argument("--token-file", metavar="PATH", help="file holding the session token (regular file, yours, mode 0600, "
-                    "not a symlink): only paths starting with /TOKEN/ are served (404 and close otherwise). "
+                    "not a symlink): every request must carry it as the HTTP Basic password (401 and close otherwise). "
                     "Never given on the command line, so it stays out of ps")
     ap.add_argument("--idle-quiesce", type=float, default=5.0, metavar="N",
                     help="after N s with no request in flight, flush everything and clear the volume's in-use "
@@ -1367,7 +1370,9 @@ def main():
         ap.error("--idle-quiesce must be >= 0")
     S.status_file = a.status_file
     S.set_status("safe" if S.read_only else "busy")   # a read/write mount has set the marker
-    Handler.S, Handler.verbose, Handler.token = S, a.verbose, token
+    Handler.S, Handler.verbose = S, a.verbose
+    if token is not None:
+        Handler.auth = "Basic " + base64.b64encode(("%s:%s" % (AUTH_USER, token)).encode()).decode()
     try:
         srv = Server(("127.0.0.1", a.port), Handler)
     except BaseException as e:  # fail closed: never serve; unmount the volume cleanly first

@@ -4,6 +4,7 @@
 # throw-away image (build/perf), its own port and mount point, with --sim-hdd (modelled hard disk:
 # 8 ms seek, 150 MB/s, 20 ms/sync). Never touches build/webdav or any device.
 # Usage: scripts/bench-webdav.sh [--server PATH_TO_ntfs_webdav.py] [--port N] [--keep] [--only LETTERS] [--lib DYLIB] [--no-sim]
+#   --server: needs a version with password login (older ones expect the token in the URL)
 #   --no-sim: no modelled disk latency (shows the software overhead, i.e. what an SSD would see)
 #   --lib: use this engine dylib as is (pins the engine for A/B runs); default builds build/perf from Engine/ sources
 #   --only: run just these workloads (a b c d e f; c = ls+find; b/c/d/e need the earlier ones, f needs nothing)
@@ -67,8 +68,8 @@ start_server() {
 }
 stop_server() { kill -INT "$SRV"; wait "$SRV"; SRVRC=$?; SRV=""; }
 start_server
-URL="http://127.0.0.1:$PORT/$TOKEN/"
-domount() { mount_webdav -S -v BENCH "$URL" "$MNT" 2>"$P/mount.err" || { cat "$P/mount.err"; exit 1; }; MOUNTED=1; }
+URL="http://127.0.0.1:$PORT/"
+domount() { /usr/bin/python3 "$ROOT/Tools/webdav-test/mount_private.py" "$TOKF" BENCH "$URL" "$MNT" 2>"$P/mount.err" || { cat "$P/mount.err"; exit 1; }; MOUNTED=1; }
 doumount() { umount "$MNT" 2>/dev/null || { sleep 1; umount -f "$MNT"; }; MOUNTED=0; }
 domount; V="$MNT"
 stat_mark() { local n; n=$(grep -c '^STATS' "$LOG"); kill -USR1 "$SRV"; for _ in $(seq 1 50); do [ "$(grep -c '^STATS' "$LOG")" -gt "$n" ] && return; sleep 0.1; done; }

@@ -51,17 +51,16 @@ Security > Full Disk Access (or Removable Volumes if listed), then quit and reop
 two warnings first and temporarily unmounts macOS's own read-only mount (restored on Eject). Quitting the app asks to eject first.
 All logic lives in `Tools/webdav-test/nbctl.sh` (`list | start <id> ro|rw | mount | stop | status`, state in
 `build/webdav/run/`; every subcommand refuses root; `NBCTL_DRY_RUN=1 nbctl.sh start disk7s2 rw` prints what a device start would run).
-The server also takes `--token-file F` (only `/TOKEN/...` is served; mounts use `http://127.0.0.1:PORT/TOKEN/`) and
+The server also takes `--token-file F` (every request must carry the contents of F as the HTTP Basic password, user `notfsbarrier`) and
 `--stop-file F` (clean shutdown when F appears). F must be a regular file you own with mode 0600, not a symlink; it is read once
 and nbctl creates it (`build/webdav/run/token`, umask 077) so the token is never on a command line, in `ps` or in a log.
 The server refuses to run as root, for any target.
 
 ## Security limits (read before pointing this at a real drive)
-- **The token is in the mount table.** `mount_webdav` is given `http://127.0.0.1:PORT/TOKEN/`, so the token is visible in the
-  output of `mount` / `ps` for the mount helper. This cannot be fixed without HTTP authentication (which the mount would have
-  to prompt for). Any program running as you can read the mount table and reach the volume while a session is open; keep
-  sessions short and do not run untrusted software meanwhile.
-- Requests without the token get 404 and the connection is closed without reading a body. At most 32 concurrent connections
+- **The password is not in the mount table or in `ps`.** `mount_private.py` types it into `mount_webdav -i` over a private
+  pseudo-terminal. Programs running as you can still read the password file and the mounted volume; keep sessions short and do
+  not run untrusted software meanwhile.
+- Requests without the password get 401 and the connection is closed without reading a body. At most 32 concurrent connections
   (the 33rd gets 503 and is closed). A NEW connection must send its request within 10 s; a kept-alive connection may idle 120 s
   (macOS sends a keep-alive PROPFIND about every 60 s); a stalled request body or response write is dropped after 60 s.
 - Strict framing: Content-Length must be digits only, chunk sizes 1-16 hex digits, Content-Length together with
