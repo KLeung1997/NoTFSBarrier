@@ -92,7 +92,7 @@ enum Parse {
     /// What the person can do about a refused read/write mount, from the engine's reason. nil = nothing specific to add.
     static func readOnlyAdvice(_ reason: String) -> String? {
         if reason.contains("hibernated") {
-            return "On the Windows PC, choose Restart (not Shut down), then use Safely Remove. Turning off Fast Startup stops this happening again."
+            return "Connect the drive to the Windows PC, choose Restart (not Shut down), then use Safely Remove. Turning off Fast Startup stops this happening again."
         }
         if reason.contains("dirty flag") || reason.contains("journal") {
             return "Connect the drive to a Windows PC and run chkdsk X: /f (X is the drive letter), then use Safely Remove."

@@ -791,6 +791,15 @@ def main():
     st, _, _ = qc.req("PUT", "/idle2.txt", b"more")
     check("idle: next write goes busy again", st == 201 and status() == "busy", (st, status()))
     check("idle: safe again", wait_status("safe"), status())
+    # a lock that is never released keeps the status at busy; free space must still be updated
+    def free_now():
+        return int(open(qst).read().split("\n")[1].split()[0])
+    f0 = free_now()
+    _, _, lk = qc.req("LOCK", "/big.bin", b"")
+    qc.req("PUT", "/big.bin", b"z" * (4 << 20)); time.sleep(3)
+    check("idle: free space updated while a lock keeps it busy", status() == "busy" and f0 - free_now() >= 4 << 20, (status(), f0, free_now()))
+    qc.req("UNLOCK", "/big.bin", b"", {"Lock-Token": lk.getheader("Lock-Token")})
+    check("idle: safe after unlock", wait_status("safe"), status())
     check("idle: second copy has both files", copy_mounts_clean("idle2.txt", b"more"))
     qc.close()
     rc, out = stop(qp)

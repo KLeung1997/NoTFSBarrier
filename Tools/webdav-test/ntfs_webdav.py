@@ -620,6 +620,14 @@ class Session:
                 if self.inflight or time.monotonic() - self.last_act < idle:
                     return
                 seen = self.last_act
+                # Free space (in-memory in the engine, no device I/O): republish when it changed, also
+                # for a volume that never becomes "safe" (no cache flush, or a lock never released).
+                i = NbInfo()
+                if (not self.closing and self.status and self.L.nb_volume_get_info(self.vol, ctypes.byref(i)) == 0
+                        and i.free_bytes != self.free):
+                    self.free = i.free_bytes
+                    st, self.status = self.status, None
+                    self.set_status(st)
             if self.status == "safe" or self.quiesce_failed_at == seen or self.closing or FLUSH_UNVERIFIED:
                 return
             err = self.L.nb_quiesce(self.vol)
@@ -628,9 +636,6 @@ class Session:
                 self.set_status("error")
             else:
                 self.quiesce_failed_at = None
-                i = NbInfo()
-                if self.L.nb_volume_get_info(self.vol, ctypes.byref(i)) == 0:
-                    self.free = i.free_bytes
                 with self.act_lock:
                     # a request that arrived while we were quiescing is waiting for the engine lock and
                     # may be about to write: it has already said "busy", so do not overwrite that
