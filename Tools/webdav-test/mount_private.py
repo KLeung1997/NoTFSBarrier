@@ -8,27 +8,30 @@ A secret in the URL is shown to every local process by `mount` and `ps`. Instead
 password, typed into `mount_webdav -i` over a private pseudo-terminal (its only documented way to take one).
 Exit status: mount_webdav's own, or 1 with a message on stderr. The secret is never printed.
 """
-import os, pty, select, signal, sys, time
+import os, pty, select, signal, sys, termios, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 from ntfs_webdav import AUTH_USER, read_token_file
 
-TIMEOUT = 60   # s, for the whole mount
+TIMEOUT = 60   # s, for the two prompts to appear
 
 
 def mount(token, name, url, node, binary="/sbin/mount_webdav", timeout=TIMEOUT):
     """Returns (exit status, terminal output). Each answer is sent only after its prompt: the prompt code
-    turns echo off and discards anything typed earlier."""
+    turns echo off and discards anything typed earlier. The timeout covers only the prompts: once the password
+    is sent, mount_webdav has a background agent that would finish the mount even if we gave up, so we wait."""
     pid, fd = pty.fork()
     if pid == 0:
         try:
+            t = termios.tcgetattr(0); t[3] &= ~termios.ECHO   # never echo, even before the prompt code says so
+            termios.tcsetattr(0, termios.TCSANOW, t)
             os.execv(binary, [binary, "-S", "-i", "-v", name, url, node])
         finally:
             os._exit(127)
     answers = [(b"sername:", AUTH_USER), (b"assword:", token)]
     out, seen, end = b"", 0, time.monotonic() + timeout
     try:
-        while time.monotonic() < end:
+        while not answers or time.monotonic() < end:
             if not select.select([fd], [], [], 0.2)[0]:
                 continue
             try:
@@ -43,7 +46,7 @@ def mount(token, name, url, node, binary="/sbin/mount_webdav", timeout=TIMEOUT):
                 seen = len(out)
                 os.write(fd, answers.pop(0)[1].encode() + b"\n")
         os.kill(pid, signal.SIGKILL); os.waitpid(pid, 0)
-        return 1, out + b"timed out"
+        return 1, out + b"timed out waiting for the password prompt"
     finally:
         os.close(fd)
 

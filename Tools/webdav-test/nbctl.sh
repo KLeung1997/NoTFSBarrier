@@ -224,7 +224,8 @@ cmd_mount() {
     # if the server is slow, but WITHOUT -S the first filesystem access after the mount stalls for 90 s (measured).
     # The secret goes to mount_webdav over a private terminal, so neither `mount` nor `ps` shows it.
     /usr/bin/python3 "$ROOT/Tools/webdav-test/mount_private.py" "$TOKF" "${S_label#-}" "http://127.0.0.1:$S_port/" "$MNT" 2>"$RUN/mount.err" \
-      || { local m; m=$(cat "$RUN/mount.err"); rm -f "$RUN/mount.err"; die "mount_webdav failed: $m"; }
+      || { local m; m=$(cat "$RUN/mount.err"); rm -f "$RUN/mount.err"; die "mount_webdav failed: $m
+If this drive was opened by an older version of NoTFSBarrier, eject it and open it again."; }
     rm -f "$RUN/mount.err"
   fi
   S_mounted=1; save

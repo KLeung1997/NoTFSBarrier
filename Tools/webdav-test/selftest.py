@@ -440,6 +440,22 @@ def main():
     check("token absent from the --verbose server log (which does log requests)", TOKEN not in vout and AUTH[6:] not in vout and "GET /plain.txt" in vout, vout[:400])
     check("token absent from the READY/startup output", not any(TOKEN in l for l in lines), lines)
 
+    # --- mount helper: password only after its prompt, never echoed; gives up only while no mount can be under way
+    import mount_private as MP
+    fake = os.path.join(td0, "fake_mount")
+    def fake_mount(script, timeout):
+        with open(fake, "w") as f:
+            f.write("#!/bin/bash\n" + script)
+        os.chmod(fake, 0o700)
+        t = time.time(); rc_, o = MP.mount(TOKEN, "V", "http://127.0.0.1:1/", "/nowhere", binary=fake, timeout=timeout)
+        return rc_, o, time.time() - t
+    ask = 'read -p "Username: " u; read -s -p "Password: " p\n'
+    rc_, o, dt = fake_mount(ask + 'sleep 3; [ "$u:$p" = "%s:%s" ] && exit 7; exit 8\n' % (W.AUTH_USER, TOKEN), 1)
+    check("mount helper: waits for a slow mount past the prompt timeout, returns its status", rc_ == 7 and dt >= 3, (rc_, dt))
+    check("mount helper: password not echoed, secret not in arguments", TOKEN.encode() not in o, o)
+    rc_, o, dt = fake_mount("sleep 30\n", 1)
+    check("mount helper: no prompt -> gives up", rc_ == 1 and b"timed out" in o and dt < 5, (rc_, o, dt))
+
     # --- raw-socket helpers
     def raw(data, wait=3.0, port=PORT, tail=None):
         """send bytes (and optionally `tail` after a short pause), return (status or None, headers lowercased, closed?)"""
